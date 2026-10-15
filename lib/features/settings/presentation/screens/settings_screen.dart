@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
@@ -19,11 +18,6 @@ class SettingsScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(LucideIcons.arrowLeft, size: AppDimensions.iconStandard),
-          tooltip: AppStrings.tooltipBack,
-          onPressed: () => context.pop(),
-        ),
         title: const Text(AppStrings.titleSettings),
       ),
       body: ListView(
@@ -66,6 +60,10 @@ class SettingsScreen extends StatelessWidget {
                     onSelectionChanged: (selected) {
                       settingsProvider.setThemeMode(selected.first);
                     },
+
+                    style: ButtonStyle(
+                      
+                    ),
                   ),
                   AppSpacing.gapH16,
                   SwitchListTile.adaptive(

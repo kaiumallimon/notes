@@ -3,7 +3,6 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
-import '../../../../core/constants/app_breakpoints.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/router/app_routes.dart';
@@ -14,32 +13,11 @@ import '../widgets/empty_notes_view.dart';
 import '../widgets/note_filter_chips.dart';
 import '../widgets/note_staggered_grid.dart';
 
-class NotesHomeScreen extends StatefulWidget {
+class NotesHomeScreen extends StatelessWidget {
   const NotesHomeScreen({super.key});
 
   @override
-  State<NotesHomeScreen> createState() => _NotesHomeScreenState();
-}
-
-class _NotesHomeScreenState extends State<NotesHomeScreen> {
-  int _selectedNavigationIndex = 0;
-
-  void _onNavigationChanged(int index) {
-    if (index == _selectedNavigationIndex) return;
-
-    if (index == 0) {
-      setState(() => _selectedNavigationIndex = 0);
-    } else if (index == 1) {
-      context.push(AppRoutes.archive);
-    } else if (index == 2) {
-      context.push(AppRoutes.settings);
-    }
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final isCompact = AppBreakpoints.isCompact(context);
-
     final notesProvider = context.watch<NotesProvider>();
     final settingsProvider = context.watch<SettingsProvider>();
 
@@ -81,73 +59,9 @@ class _NotesHomeScreenState extends State<NotesHomeScreen> {
                 ],
               );
 
-    if (isCompact) {
-      return Scaffold(
-        appBar: _buildAppBar(context, settingsProvider),
-        body: bodyContent,
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: _selectedNavigationIndex,
-          onDestinationSelected: _onNavigationChanged,
-          destinations: const [
-            NavigationDestination(
-              icon: Icon(LucideIcons.fileText, size: AppDimensions.iconStandard),
-              label: AppStrings.navNotes,
-            ),
-            NavigationDestination(
-              icon: Icon(LucideIcons.archive, size: AppDimensions.iconStandard),
-              label: AppStrings.navArchive,
-            ),
-            NavigationDestination(
-              icon: Icon(LucideIcons.settings, size: AppDimensions.iconStandard),
-              label: AppStrings.navSettings,
-            ),
-          ],
-        ),
-        floatingActionButton: FloatingActionButton(
-          onPressed: () => context.push(AppRoutes.editor),
-          tooltip: AppStrings.tooltipNewNote,
-          child: const Icon(LucideIcons.plus, size: AppDimensions.iconStandard),
-        ),
-      );
-    }
-
-    // Adaptive Medium & Expanded layout with Navigation Rail
     return Scaffold(
       appBar: _buildAppBar(context, settingsProvider),
-      body: Row(
-        children: [
-          NavigationRail(
-            selectedIndex: _selectedNavigationIndex,
-            onDestinationSelected: _onNavigationChanged,
-            labelType: NavigationRailLabelType.selected,
-            leading: Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.space4),
-              child: FloatingActionButton(
-                onPressed: () => context.push(AppRoutes.editor),
-                tooltip: AppStrings.tooltipNewNote,
-                elevation: 0,
-                child: const Icon(LucideIcons.plus, size: AppDimensions.iconStandard),
-              ),
-            ),
-            destinations: const [
-              NavigationRailDestination(
-                icon: Icon(LucideIcons.fileText, size: AppDimensions.iconStandard),
-                label: Text(AppStrings.navNotes),
-              ),
-              NavigationRailDestination(
-                icon: Icon(LucideIcons.archive, size: AppDimensions.iconStandard),
-                label: Text(AppStrings.navArchive),
-              ),
-              NavigationRailDestination(
-                icon: Icon(LucideIcons.settings, size: AppDimensions.iconStandard),
-                label: Text(AppStrings.navSettings),
-              ),
-            ],
-          ),
-          const VerticalDivider(width: 1),
-          Expanded(child: bodyContent),
-        ],
-      ),
+      body: bodyContent,
     );
   }
 

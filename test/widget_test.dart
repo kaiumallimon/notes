@@ -102,12 +102,10 @@ void main() {
   });
 
   group('Strings Centralization Validation', () {
-    test('AppStrings contains non-empty identifiers for production', () {
-      expect(AppStrings.appName.isNotEmpty, isTrue);
-      expect(AppStrings.titleNotes.isNotEmpty, isTrue);
-      expect(AppStrings.navNotes.isNotEmpty, isTrue);
-      expect(AppStrings.dialogDeleteTitle.isNotEmpty, isTrue);
-      expect(AppStrings.settingsDynamicColor.isNotEmpty, isTrue);
+    test('Strings Centralization contains navigation labels', () {
+      expect(AppStrings.navNotes, 'Notes');
+      expect(AppStrings.navArchive, 'Archive');
+      expect(AppStrings.navSettings, 'Settings');
     });
   });
 }

@@ -2,6 +2,7 @@ import 'package:get_it/get_it.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../theme/dynamic_color_service.dart';
 import '../../features/notes/data/datasources/note_local_datasource.dart';
 import '../../features/notes/data/models/note_model.dart';
 import '../../features/notes/data/repositories/note_repository_impl.dart';
@@ -83,6 +84,10 @@ abstract final class ServiceLocator {
 
     sl.registerLazySingleton(
       () => SettingsProvider(sl<SettingsRepository>()),
+    );
+
+    sl.registerLazySingleton(
+      () => DynamicColorService(),
     );
   }
 }

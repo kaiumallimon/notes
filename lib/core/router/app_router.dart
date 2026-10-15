@@ -1,4 +1,5 @@
 import 'package:animations/animations.dart';
+import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/constants/app_motion.dart';
@@ -8,31 +9,96 @@ import '../../features/notes/presentation/screens/note_editor_screen.dart';
 import '../../features/notes/presentation/screens/notes_home_screen.dart';
 import '../../features/notes/presentation/screens/search_screen.dart';
 import '../../features/settings/presentation/screens/settings_screen.dart';
+import '../../features/shell/presentation/screens/app_navigation_shell.dart';
 import 'app_routes.dart';
 
-/// App-wide GoRouter with Material 3 SharedAxis and FadeThrough page transitions.
+/// App-wide GoRouter with Material 3 persistent StatefulShellRoute
+/// and SharedAxis / FadeThrough page transitions.
 abstract final class AppRouter {
+  static final GlobalKey<NavigatorState> rootNavigatorKey =
+      GlobalKey<NavigatorState>(debugLabel: 'rootNav');
+
   static final GoRouter router = GoRouter(
+    navigatorKey: rootNavigatorKey,
     initialLocation: AppRoutes.notes,
     routes: [
-      GoRoute(
-        path: AppRoutes.notes,
-        name: AppRoutes.notesName,
-        pageBuilder: (context, state) => CustomTransitionPage(
-          key: state.pageKey,
-          child: const NotesHomeScreen(),
-          transitionDuration: AppMotion.standardTransition,
-          reverseTransitionDuration: AppMotion.shortTransition,
-          transitionsBuilder: (context, animation, secondaryAnimation, child) {
-            return FadeThroughTransition(
-              animation: animation,
-              secondaryAnimation: secondaryAnimation,
-              child: child,
-            );
-          },
-        ),
+      // Persistent Shell Route hosting Bottom Navigation Bar across all 3 pages
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, navigationShell) {
+          return AppNavigationShell(navigationShell: navigationShell);
+        },
+        branches: [
+          // Tab 0: Notes
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.notes,
+                name: AppRoutes.notesName,
+                pageBuilder: (context, state) => CustomTransitionPage(
+                  key: state.pageKey,
+                  child: const NotesHomeScreen(),
+                  transitionDuration: AppMotion.shortTransition,
+                  transitionsBuilder: (context, animation, secondaryAnimation, child) {
+                    return FadeThroughTransition(
+                      animation: animation,
+                      secondaryAnimation: secondaryAnimation,
+                      child: child,
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+
+          // Tab 1: Archive
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.archive,
+                name: AppRoutes.archiveName,
+                pageBuilder: (context, state) => CustomTransitionPage(
+                  key: state.pageKey,
+                  child: const ArchiveScreen(),
+                  transitionDuration: AppMotion.shortTransition,
+                  transitionsBuilder: (context, animation, secondaryAnimation, child) {
+                    return FadeThroughTransition(
+                      animation: animation,
+                      secondaryAnimation: secondaryAnimation,
+                      child: child,
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+
+          // Tab 2: Settings
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.settings,
+                name: AppRoutes.settingsName,
+                pageBuilder: (context, state) => CustomTransitionPage(
+                  key: state.pageKey,
+                  child: const SettingsScreen(),
+                  transitionDuration: AppMotion.shortTransition,
+                  transitionsBuilder: (context, animation, secondaryAnimation, child) {
+                    return FadeThroughTransition(
+                      animation: animation,
+                      secondaryAnimation: secondaryAnimation,
+                      child: child,
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
+
+      // Full-screen overlay routes (hiding bottom navbar when editing or searching)
       GoRoute(
+        parentNavigatorKey: rootNavigatorKey,
         path: AppRoutes.editor,
         name: AppRoutes.editorName,
         pageBuilder: (context, state) {
@@ -54,6 +120,7 @@ abstract final class AppRouter {
         },
       ),
       GoRoute(
+        parentNavigatorKey: rootNavigatorKey,
         path: AppRoutes.search,
         name: AppRoutes.searchName,
         pageBuilder: (context, state) => CustomTransitionPage(
@@ -66,42 +133,6 @@ abstract final class AppRouter {
               animation: animation,
               secondaryAnimation: secondaryAnimation,
               transitionType: SharedAxisTransitionType.vertical,
-              child: child,
-            );
-          },
-        ),
-      ),
-      GoRoute(
-        path: AppRoutes.archive,
-        name: AppRoutes.archiveName,
-        pageBuilder: (context, state) => CustomTransitionPage(
-          key: state.pageKey,
-          child: const ArchiveScreen(),
-          transitionDuration: AppMotion.standardTransition,
-          reverseTransitionDuration: AppMotion.shortTransition,
-          transitionsBuilder: (context, animation, secondaryAnimation, child) {
-            return SharedAxisTransition(
-              animation: animation,
-              secondaryAnimation: secondaryAnimation,
-              transitionType: SharedAxisTransitionType.horizontal,
-              child: child,
-            );
-          },
-        ),
-      ),
-      GoRoute(
-        path: AppRoutes.settings,
-        name: AppRoutes.settingsName,
-        pageBuilder: (context, state) => CustomTransitionPage(
-          key: state.pageKey,
-          child: const SettingsScreen(),
-          transitionDuration: AppMotion.standardTransition,
-          reverseTransitionDuration: AppMotion.shortTransition,
-          transitionsBuilder: (context, animation, secondaryAnimation, child) {
-            return SharedAxisTransition(
-              animation: animation,
-              secondaryAnimation: secondaryAnimation,
-              transitionType: SharedAxisTransitionType.horizontal,
               child: child,
             );
           },

@@ -3,7 +3,6 @@ import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
-import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/strings/app_strings.dart';
@@ -24,11 +23,6 @@ class ArchiveScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(LucideIcons.arrowLeft, size: AppDimensions.iconStandard),
-          tooltip: AppStrings.tooltipBack,
-          onPressed: () => context.pop(),
-        ),
         title: const Text(AppStrings.titleArchive),
       ),
       body: archived.isEmpty

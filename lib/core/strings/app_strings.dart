@@ -67,18 +67,20 @@ abstract final class AppStrings {
   // Settings Screen
   static const String settingsSectionAppearance = 'Appearance';
   static const String settingsThemeMode = 'Theme Mode';
-  static const String settingsThemeSystem = 'System default';
+  static const String settingsThemeSystem = 'System';
   static const String settingsThemeLight = 'Light';
   static const String settingsThemeDark = 'Dark';
   static const String settingsDynamicColor = 'Dynamic Wallpaper Colors';
-  static const String settingsDynamicColorSubtitle = 'Extract colors dynamically from your system wallpaper (Android 12+)';
+  static const String settingsDynamicColorSubtitle =
+      'Extract colors dynamically from your system wallpaper (Android 12+)';
   static const String settingsSectionLayout = 'Display & Layout';
   static const String settingsLayoutMode = 'Card Layout Style';
   static const String settingsLayoutGrid = 'Adaptive Grid';
   static const String settingsLayoutList = 'Linear List';
   static const String settingsSectionStorage = 'Storage & Privacy';
   static const String settingsStorageLocal = '100% Local Storage';
-  static const String settingsStorageLocalSubtitle = 'Data is stored offline on this device via encrypted Hive store.';
+  static const String settingsStorageLocalSubtitle =
+      'Data is stored offline on this device via encrypted Hive store.';
   static const String settingsSectionAbout = 'About';
   static const String settingsVersionLabel = 'Version';
   static const String settingsVersionValue = '1.0.0 (Production Build)';
@@ -87,9 +89,11 @@ abstract final class AppStrings {
 
   // Dialogs
   static const String dialogDeleteTitle = 'Delete this note?';
-  static const String dialogDeleteMessage = 'This note will be permanently removed. This action cannot be undone.';
+  static const String dialogDeleteMessage =
+      'This note will be permanently removed. This action cannot be undone.';
   static const String dialogDiscardTitle = 'Discard changes?';
-  static const String dialogDiscardMessage = 'You have unsaved changes in this note. Are you sure you want to discard them?';
+  static const String dialogDiscardMessage =
+      'You have unsaved changes in this note. Are you sure you want to discard them?';
 
   // Snackbars & Feedback
   static const String snackbarNoteDeleted = 'Note deleted';
