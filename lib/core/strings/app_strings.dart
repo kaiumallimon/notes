@@ -1,0 +1,117 @@
+/// Centralized user-facing strings and message constants.
+/// Strictly separates all textual strings from UI code.
+abstract final class AppStrings {
+  // App Identity
+  static const String appName = 'M3 Notes';
+  static const String appTagline = 'Material 3 Local Notes';
+
+  // Navigation Destinations
+  static const String navNotes = 'Notes';
+  static const String navArchive = 'Archive';
+  static const String navSearch = 'Search';
+  static const String navSettings = 'Settings';
+
+  // Screen Titles
+  static const String titleNotes = 'All Notes';
+  static const String titleArchive = 'Archived Notes';
+  static const String titleSearch = 'Search Notes';
+  static const String titleSettings = 'Settings';
+  static const String titleEditNote = 'Edit Note';
+  static const String titleNewNote = 'New Note';
+
+  // Placeholders & Inputs
+  static const String noteTitleHint = 'Title';
+  static const String noteContentHint = 'Type your note here...';
+  static const String searchHint = 'Search your notes, tags...';
+  static const String addTagHint = 'Add tag...';
+
+  // Actions
+  static const String actionSave = 'Save';
+  static const String actionCancel = 'Cancel';
+  static const String actionDelete = 'Delete';
+  static const String actionPin = 'Pin';
+  static const String actionUnpin = 'Unpin';
+  static const String actionArchive = 'Archive';
+  static const String actionUnarchive = 'Unarchive';
+  static const String actionRestore = 'Restore';
+  static const String actionShare = 'Share';
+  static const String actionCopy = 'Copy';
+  static const String actionClear = 'Clear';
+  static const String actionConfirm = 'Confirm';
+  static const String actionDiscard = 'Discard';
+  static const String actionUndo = 'Undo';
+  static const String actionClose = 'Close';
+
+  // Filter Chips & Categories
+  static const String filterAll = 'All';
+  static const String filterPinned = 'Pinned';
+  static const String filterRecent = 'Recent';
+  static const String filterArchived = 'Archived';
+
+  // Note Metadata & Badges
+  static const String sectionPinned = 'Pinned';
+  static const String sectionOthers = 'Others';
+  static const String editedPrefix = 'Edited ';
+  static const String createdPrefix = 'Created ';
+  static const String untitled = 'Untitled';
+  static const String emptyContent = 'No additional text';
+
+  // Empty States
+  static const String emptyNotesTitle = 'Capture your thoughts';
+  static const String emptyNotesSubtitle = 'Tap the create button to write your first note.';
+  static const String emptyArchiveTitle = 'Archive is empty';
+  static const String emptyArchiveSubtitle = 'Notes you archive will appear safely here.';
+  static const String emptySearchTitle = 'No matching notes';
+  static const String emptySearchSubtitle = 'Try searching with different keywords or tags.';
+
+  // Settings Screen
+  static const String settingsSectionAppearance = 'Appearance';
+  static const String settingsThemeMode = 'Theme Mode';
+  static const String settingsThemeSystem = 'System default';
+  static const String settingsThemeLight = 'Light';
+  static const String settingsThemeDark = 'Dark';
+  static const String settingsDynamicColor = 'Dynamic Wallpaper Colors';
+  static const String settingsDynamicColorSubtitle = 'Extract colors dynamically from your system wallpaper (Android 12+)';
+  static const String settingsSectionLayout = 'Display & Layout';
+  static const String settingsLayoutMode = 'Card Layout Style';
+  static const String settingsLayoutGrid = 'Adaptive Grid';
+  static const String settingsLayoutList = 'Linear List';
+  static const String settingsSectionStorage = 'Storage & Privacy';
+  static const String settingsStorageLocal = '100% Local Storage';
+  static const String settingsStorageLocalSubtitle = 'Data is stored offline on this device via encrypted Hive store.';
+  static const String settingsSectionAbout = 'About';
+  static const String settingsVersionLabel = 'Version';
+  static const String settingsVersionValue = '1.0.0 (Production Build)';
+  static const String settingsDesignSystem = 'Design System';
+  static const String settingsDesignSystemValue = 'Material You (Material 3)';
+
+  // Dialogs
+  static const String dialogDeleteTitle = 'Delete this note?';
+  static const String dialogDeleteMessage = 'This note will be permanently removed. This action cannot be undone.';
+  static const String dialogDiscardTitle = 'Discard changes?';
+  static const String dialogDiscardMessage = 'You have unsaved changes in this note. Are you sure you want to discard them?';
+
+  // Snackbars & Feedback
+  static const String snackbarNoteDeleted = 'Note deleted';
+  static const String snackbarNoteSaved = 'Note saved successfully';
+  static const String snackbarNoteArchived = 'Note moved to archive';
+  static const String snackbarNoteRestored = 'Note restored from archive';
+  static const String snackbarNotePinned = 'Note pinned to top';
+  static const String snackbarNoteUnpinned = 'Note unpinned';
+
+  // Errors & Failures
+  static const String errorGeneric = 'An unexpected error occurred. Please try again.';
+  static const String errorDatabase = 'Failed to access local database.';
+  static const String errorNoteNotFound = 'The requested note could not be found.';
+  static const String errorEmptyNote = 'Cannot save a completely empty note.';
+
+  // Tooltips
+  static const String tooltipNewNote = 'Create new note';
+  static const String tooltipSearch = 'Search notes';
+  static const String tooltipToggleLayout = 'Switch layout mode';
+  static const String tooltipPin = 'Pin note';
+  static const String tooltipArchive = 'Archive note';
+  static const String tooltipDelete = 'Delete note';
+  static const String tooltipColorPicker = 'Change note color';
+  static const String tooltipBack = 'Go back';
+}

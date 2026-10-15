@@ -1,30 +1,113 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import 'package:notes/main.dart';
+import 'package:notes/core/constants/app_dimensions.dart';
+import 'package:notes/core/constants/app_elevations.dart';
+import 'package:notes/core/constants/app_motion.dart';
+import 'package:notes/core/constants/app_radius.dart';
+import 'package:notes/core/constants/app_spacing.dart';
+import 'package:notes/core/strings/app_strings.dart';
+import 'package:notes/features/notes/data/models/note_model.dart';
+import 'package:notes/features/notes/domain/entities/note_entity.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  group('Material 3 Design Tokens Validation', () {
+    test('Spacing scale adheres to 4dp/8dp rhythm', () {
+      expect(AppSpacing.space1, 4.0);
+      expect(AppSpacing.space2, 8.0);
+      expect(AppSpacing.space3, 12.0);
+      expect(AppSpacing.space4, 16.0);
+      expect(AppSpacing.space5, 20.0);
+      expect(AppSpacing.space6, 24.0);
+      expect(AppSpacing.space8, 32.0);
+      expect(AppSpacing.space10, 40.0);
+      expect(AppSpacing.space12, 48.0);
+    });
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    test('Component dimensions follow M3 guidelines', () {
+      expect(AppDimensions.iconStandard, 24.0);
+      expect(AppDimensions.minTouchTarget, 48.0);
+      expect(AppDimensions.fabStandard, 56.0);
+      expect(AppDimensions.navigationBarHeight, 80.0);
+      expect(AppDimensions.standardChipHeight, 32.0);
+    });
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+    test('Shape tokens follow M3 radii specifications', () {
+      expect(AppRadius.extraSmall, 4.0);
+      expect(AppRadius.small, 8.0);
+      expect(AppRadius.medium, 12.0);
+      expect(AppRadius.large, 16.0);
+      expect(AppRadius.card, 20.0);
+      expect(AppRadius.extraLarge, 28.0);
+      expect(AppRadius.full, 999.0);
+    });
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    test('Elevation levels conform to M3 specification', () {
+      expect(AppElevations.level0, 0.0);
+      expect(AppElevations.level1, 1.0);
+      expect(AppElevations.level2, 3.0);
+      expect(AppElevations.level3, 6.0);
+      expect(AppElevations.level4, 8.0);
+      expect(AppElevations.level5, 12.0);
+    });
+
+    test('Motion durations conform to M3 timings', () {
+      expect(AppMotion.smallFeedback.inMilliseconds, lessThanOrEqualTo(150));
+      expect(AppMotion.shortTransition.inMilliseconds, inInclusiveRange(150, 200));
+      expect(AppMotion.standardTransition.inMilliseconds, inInclusiveRange(250, 300));
+      expect(AppMotion.largerTransition.inMilliseconds, inInclusiveRange(300, 400));
+    });
+  });
+
+  group('Clean Architecture Entity & Model Serialization', () {
+    test('NoteEntity correctly reports emptiness', () {
+      final emptyNote = NoteEntity(
+        id: '1',
+        title: '   ',
+        content: '',
+        createdAt: DateTime.now(),
+        updatedAt: DateTime.now(),
+      );
+      expect(emptyNote.isEmpty, isTrue);
+
+      final validNote = emptyNote.copyWith(title: 'Material 3 Architecture');
+      expect(validNote.isEmpty, isFalse);
+    });
+
+    test('NoteModel serialization without code generator is lossless', () {
+      final now = DateTime.now();
+      final entity = NoteEntity(
+        id: 'note-101',
+        title: 'Clean Architecture Notes',
+        content: 'Production grade Flutter with M3 design tokens',
+        createdAt: now,
+        updatedAt: now,
+        isPinned: true,
+        isArchived: false,
+        colorIndex: 2,
+        tags: const ['flutter', 'material3'],
+      );
+
+      final model = NoteModel.fromEntity(entity);
+      expect(model.id, entity.id);
+      expect(model.title, entity.title);
+      expect(model.content, entity.content);
+      expect(model.isPinned, isTrue);
+      expect(model.colorIndex, 2);
+      expect(model.tags, contains('material3'));
+
+      final reconstructedEntity = model.toEntity();
+      expect(reconstructedEntity.id, entity.id);
+      expect(reconstructedEntity.title, entity.title);
+      expect(reconstructedEntity.tags, entity.tags);
+    });
+  });
+
+  group('Strings Centralization Validation', () {
+    test('AppStrings contains non-empty identifiers for production', () {
+      expect(AppStrings.appName.isNotEmpty, isTrue);
+      expect(AppStrings.titleNotes.isNotEmpty, isTrue);
+      expect(AppStrings.navNotes.isNotEmpty, isTrue);
+      expect(AppStrings.dialogDeleteTitle.isNotEmpty, isTrue);
+      expect(AppStrings.settingsDynamicColor.isNotEmpty, isTrue);
+    });
   });
 }
