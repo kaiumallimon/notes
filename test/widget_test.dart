@@ -1,4 +1,6 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:notes/core/widgets/app_segmented_button.dart';
 import 'package:notes/core/constants/app_dimensions.dart';
 import 'package:notes/core/constants/app_elevations.dart';
 import 'package:notes/core/constants/app_motion.dart';
@@ -106,6 +108,45 @@ void main() {
       expect(AppStrings.navNotes, 'Notes');
       expect(AppStrings.navArchive, 'Archive');
       expect(AppStrings.navSettings, 'Settings');
+    });
+  });
+
+  group('AppSegmentedButton Widget Tests', () {
+    testWidgets('renders all segments and triggers selection', (tester) async {
+      int selectedVal = 1;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: StatefulBuilder(
+              builder: (context, setState) {
+                return AppSegmentedButton<int>(
+                  segments: const [
+                    ButtonSegment(value: 1, label: Text('One')),
+                    ButtonSegment(value: 2, label: Text('Two')),
+                    ButtonSegment(value: 3, label: Text('Three')),
+                  ],
+                  selected: {selectedVal},
+                  onSelectionChanged: (newSet) {
+                    setState(() {
+                      selectedVal = newSet.first;
+                    });
+                  },
+                );
+              },
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('One'), findsOneWidget);
+      expect(find.text('Two'), findsOneWidget);
+      expect(find.text('Three'), findsOneWidget);
+
+      await tester.tap(find.text('Two'));
+      await tester.pumpAndSettle();
+
+      expect(selectedVal, 2);
     });
   });
 }

@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/strings/app_strings.dart';
+import '../../../../core/widgets/app_segmented_button.dart';
 import '../providers/settings_provider.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -38,7 +39,7 @@ class SettingsScreen extends StatelessWidget {
                     ),
                   ),
                   AppSpacing.gapH12,
-                  SegmentedButton<ThemeMode>(
+                  AppSegmentedButton<ThemeMode>(
                     segments: const [
                       ButtonSegment(
                         value: ThemeMode.system,
@@ -60,10 +61,6 @@ class SettingsScreen extends StatelessWidget {
                     onSelectionChanged: (selected) {
                       settingsProvider.setThemeMode(selected.first);
                     },
-
-                    style: ButtonStyle(
-                      
-                    ),
                   ),
                   AppSpacing.gapH16,
                   SwitchListTile.adaptive(
