@@ -1,13 +1,33 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
-/// Custom rich text editing controller that dynamically styles markdown-like syntax
-/// (H1, H2, H3, bold, italic, underline, strikethrough, highlight, quote, link, image)
-/// and provides robust undo/redo history management.
+/// Formatter that automatically continues or terminates bullet, numbered, checklist,
+/// and quote lists on Enter, matching Google Docs behavior.
+class RichListTextInputFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    return RichContentController.formatNewline(oldValue, newValue);
+  }
+}
+
+/// Custom rich text editing controller that renders WYSIWYG formatted text
+/// without showing raw markdown syntax tokens, supports multi-line list selection,
+/// handles intelligent list continuation on Enter, and maintains full undo/redo history.
 class RichContentController extends TextEditingController {
   final List<TextEditingValue> _undoStack = [];
   final List<TextEditingValue> _redoStack = [];
   static const int _maxHistory = 60;
   bool _isHistoryOperation = false;
+
+  static const TextStyle _hiddenSyntaxStyle = TextStyle(
+    fontSize: 0.001,
+    color: Colors.transparent,
+    letterSpacing: -1.0,
+    height: 0.001,
+  );
 
   RichContentController({String? text}) : super(text: text) {
     if (text != null && text.isNotEmpty) {
@@ -73,8 +93,8 @@ class RichContentController extends TextEditingController {
   }
 
   bool get isQuote => currentLine.startsWith('> ');
-  bool get isBulletList => currentLine.startsWith('- ') || currentLine.startsWith('* ');
-  bool get isNumberedList => RegExp(r'^\d+\. ').hasMatch(currentLine);
+  bool get isBulletList => currentLine.startsWith('- ') || currentLine.startsWith('* ') || currentLine.startsWith('• ');
+  bool get isNumberedList => RegExp(r'^\d+\.\s').hasMatch(currentLine);
   bool get isChecklist => currentLine.startsWith('- [ ] ') || currentLine.startsWith('- [x] ');
 
   bool get isBold => _isSurroundedBy('**', '**');
@@ -121,52 +141,135 @@ class RichContentController extends TextEditingController {
   void toggleNumberedList() => toggleLinePrefix('1. ');
   void toggleChecklist() => toggleLinePrefix('- [ ] ');
 
+  /// Applies or toggles a line prefix (bullet, number, checklist, quote, header)
+  /// across ALL lines spanning the current selection or cursor line.
   void toggleLinePrefix(String prefix) {
     final curText = text;
     final sel = selection;
-    final pos = sel.isValid ? sel.baseOffset.clamp(0, curText.length) : curText.length;
 
-    int lineStart = curText.lastIndexOf('\n', pos > 0 ? pos - 1 : 0);
-    lineStart = lineStart == -1 ? 0 : lineStart + 1;
+    final selStart = sel.isValid ? sel.start.clamp(0, curText.length) : curText.length;
+    final selEnd = sel.isValid ? sel.end.clamp(0, curText.length) : curText.length;
 
-    int lineEnd = curText.indexOf('\n', pos);
-    if (lineEnd == -1) lineEnd = curText.length;
+    // Find the boundary of the first selected line
+    int blockStart = curText.lastIndexOf('\n', selStart > 0 ? selStart - 1 : 0);
+    blockStart = blockStart == -1 ? 0 : blockStart + 1;
 
-    final currentLineText = curText.substring(lineStart, lineEnd);
-    String newLine;
-    int cursorDelta = 0;
+    // Find the boundary of the last selected line
+    int blockEnd = curText.indexOf('\n', selEnd);
+    if (blockEnd == -1) blockEnd = curText.length;
+    if (selEnd > selStart && selEnd > blockStart && curText[selEnd - 1] == '\n') {
+      blockEnd = selEnd - 1;
+    }
 
-    final knownPrefixes = ['### ', '## ', '# ', '> ', '- [ ] ', '- [x] ', '- ', '1. '];
-    String? existing;
-    for (final p in knownPrefixes) {
-      if (currentLineText.startsWith(p)) {
-        existing = p;
-        break;
+    final blockText = curText.substring(blockStart, blockEnd);
+    final rawLines = blockText.split('\n');
+
+    final isNumbered = prefix == '1. ';
+    final isBullet = prefix == '- ' || prefix == '* ' || prefix == '• ';
+    final isCheck = prefix == '- [ ] ';
+
+    // Check if ALL non-empty lines already have this prefix
+    bool allHavePrefix = true;
+    int nonEmptyCount = 0;
+    for (final line in rawLines) {
+      if (line.trim().isEmpty) continue;
+      nonEmptyCount++;
+      if (isNumbered) {
+        if (!RegExp(r'^\d+\.\s').hasMatch(line)) {
+          allHavePrefix = false;
+          break;
+        }
+      } else if (isBullet) {
+        if (!line.startsWith('- ') && !line.startsWith('* ') && !line.startsWith('• ')) {
+          allHavePrefix = false;
+          break;
+        }
+      } else if (isCheck) {
+        if (!line.startsWith('- [ ] ') && !line.startsWith('- [x] ')) {
+          allHavePrefix = false;
+          break;
+        }
+      } else {
+        if (!line.startsWith(prefix)) {
+          allHavePrefix = false;
+          break;
+        }
+      }
+    }
+    if (nonEmptyCount == 0) allHavePrefix = false;
+
+    final List<String> updatedLines = [];
+    int currentNum = 1;
+
+    // If numbered, check if the line right before the block was numbered to continue sequence
+    if (isNumbered && !allHavePrefix && blockStart > 0) {
+      int prevLineStart = curText.lastIndexOf('\n', blockStart - 2);
+      prevLineStart = prevLineStart == -1 ? 0 : prevLineStart + 1;
+      final prevLine = curText.substring(prevLineStart, blockStart - 1);
+      final m = RegExp(r'^(\d+)\.\s').firstMatch(prevLine);
+      if (m != null) {
+        currentNum = int.parse(m.group(1)!) + 1;
       }
     }
 
-    if (existing == prefix) {
-      // Toggle off
-      newLine = currentLineText.substring(prefix.length);
-      cursorDelta = -prefix.length;
-    } else if (existing != null && (prefix.startsWith('#') || prefix.startsWith('>')) && (existing.startsWith('#') || existing.startsWith('>'))) {
-      // Switch header/quote level
-      newLine = prefix + currentLineText.substring(existing.length);
-      cursorDelta = prefix.length - existing.length;
-    } else {
-      // Prepend prefix
-      newLine = prefix + currentLineText;
-      cursorDelta = prefix.length;
+    for (final line in rawLines) {
+      if (allHavePrefix) {
+        // Toggle OFF: remove the prefix
+        final existing = _extractKnownPrefix(line);
+        if (existing != null) {
+          updatedLines.add(line.substring(existing.length));
+        } else {
+          updatedLines.add(line);
+        }
+      } else {
+        // Toggle ON: remove any different existing prefix and prepend target
+        final existing = _extractKnownPrefix(line);
+        final content = existing != null ? line.substring(existing.length) : line;
+        if (isNumbered) {
+          updatedLines.add('$currentNum. $content');
+          currentNum++;
+        } else {
+          updatedLines.add('$prefix$content');
+        }
+      }
     }
 
-    final newFullText = curText.substring(0, lineStart) + newLine + curText.substring(lineEnd);
-    final newCursor = (pos + cursorDelta).clamp(0, newFullText.length);
+    final newBlock = updatedLines.join('\n');
+    final newFullText = curText.substring(0, blockStart) + newBlock + curText.substring(blockEnd);
 
     _recordSnapshot();
-    value = TextEditingValue(
-      text: newFullText,
-      selection: TextSelection.collapsed(offset: newCursor),
-    );
+
+    if (sel.isCollapsed) {
+      final delta = newBlock.length - blockText.length;
+      final newPos = (selStart + delta).clamp(0, newFullText.length);
+      value = TextEditingValue(
+        text: newFullText,
+        selection: TextSelection.collapsed(offset: newPos),
+      );
+    } else {
+      value = TextEditingValue(
+        text: newFullText,
+        selection: TextSelection(
+          baseOffset: blockStart,
+          extentOffset: blockStart + newBlock.length,
+        ),
+      );
+    }
+  }
+
+  static String? _extractKnownPrefix(String line) {
+    if (line.startsWith('- [ ] ')) return '- [ ] ';
+    if (line.startsWith('- [x] ')) return '- [x] ';
+    if (line.startsWith('### ')) return '### ';
+    if (line.startsWith('## ')) return '## ';
+    if (line.startsWith('# ')) return '# ';
+    if (line.startsWith('> ')) return '> ';
+    if (line.startsWith('- ')) return '- ';
+    if (line.startsWith('* ')) return '* ';
+    if (line.startsWith('• ')) return '• ';
+    final numMatch = RegExp(r'^\d+\.\s').firstMatch(line);
+    if (numMatch != null) return numMatch.group(0);
+    return null;
   }
 
   void toggleWrap(String open, String close) {
@@ -255,6 +358,154 @@ class RichContentController extends TextEditingController {
     );
   }
 
+  /// Handles newline insertion on Enter and prefix backspace matching Google Docs behavior.
+  static TextEditingValue formatNewline(TextEditingValue oldValue, TextEditingValue newValue) {
+    // 1. Backspace on an empty prefix removes the prefix completely
+    if (oldValue.text.length > newValue.text.length && oldValue.selection.isCollapsed) {
+      final oldPos = oldValue.selection.baseOffset;
+      if (oldPos > 0) {
+        int lineStart = oldValue.text.lastIndexOf('\n', oldPos - 1);
+        lineStart = lineStart == -1 ? 0 : lineStart + 1;
+        int lineEnd = oldValue.text.indexOf('\n', oldPos);
+        if (lineEnd == -1) lineEnd = oldValue.text.length;
+        final oldLine = oldValue.text.substring(lineStart, lineEnd);
+
+        final emptyPrefixes = ['- [ ] ', '- [x] ', '- ', '* ', '• ', '> '];
+        for (final p in emptyPrefixes) {
+          if (oldLine == p && oldPos == lineStart + p.length) {
+            final updatedText = oldValue.text.substring(0, lineStart) + oldValue.text.substring(lineEnd);
+            return TextEditingValue(
+              text: updatedText,
+              selection: TextSelection.collapsed(offset: lineStart),
+            );
+          }
+        }
+        if (RegExp(r'^\d+\.\s$').hasMatch(oldLine) && oldPos == lineStart + oldLine.length) {
+          final updatedText = oldValue.text.substring(0, lineStart) + oldValue.text.substring(lineEnd);
+          return TextEditingValue(
+            text: updatedText,
+            selection: TextSelection.collapsed(offset: lineStart),
+          );
+        }
+      }
+    }
+
+    // 2. Enter / newline insertion: automatically continue or terminate lists
+    if (newValue.text.length > oldValue.text.length && newValue.selection.isCollapsed) {
+      final newPos = newValue.selection.baseOffset;
+      if (newPos > 0 && newValue.text[newPos - 1] == '\n') {
+        final newlineIndex = newPos - 1;
+
+        int prevLineStart = newValue.text.lastIndexOf('\n', newlineIndex > 0 ? newlineIndex - 1 : 0);
+        prevLineStart = prevLineStart == -1 ? 0 : prevLineStart + 1;
+        final prevLine = newValue.text.substring(prevLineStart, newlineIndex);
+
+        // Checklist
+        if (prevLine.startsWith('- [ ] ') || prevLine.startsWith('- [x] ')) {
+          if (prevLine.trim() == '- [ ]' || prevLine.trim() == '- [x]') {
+            // Empty checklist item: exit list
+            final before = newValue.text.substring(0, prevLineStart);
+            final after = newValue.text.substring(newlineIndex + 1);
+            return TextEditingValue(
+              text: before + after,
+              selection: TextSelection.collapsed(offset: prevLineStart),
+            );
+          } else {
+            const nextPrefix = '- [ ] ';
+            final before = newValue.text.substring(0, newlineIndex + 1);
+            final after = newValue.text.substring(newlineIndex + 1);
+            return TextEditingValue(
+              text: before + nextPrefix + after,
+              selection: TextSelection.collapsed(offset: newlineIndex + 1 + nextPrefix.length),
+            );
+          }
+        }
+
+        // Bullet list
+        if (prevLine.startsWith('- ') || prevLine.startsWith('* ') || prevLine.startsWith('• ')) {
+          if (prevLine.trim() == '-' || prevLine.trim() == '*' || prevLine.trim() == '•') {
+            // Empty bullet item: exit list
+            final before = newValue.text.substring(0, prevLineStart);
+            final after = newValue.text.substring(newlineIndex + 1);
+            return TextEditingValue(
+              text: before + after,
+              selection: TextSelection.collapsed(offset: prevLineStart),
+            );
+          } else {
+            const nextPrefix = '- ';
+            final before = newValue.text.substring(0, newlineIndex + 1);
+            final after = newValue.text.substring(newlineIndex + 1);
+            return TextEditingValue(
+              text: before + nextPrefix + after,
+              selection: TextSelection.collapsed(offset: newlineIndex + 1 + nextPrefix.length),
+            );
+          }
+        }
+
+        // Numbered list
+        final numMatch = RegExp(r'^(\d+)\.\s').firstMatch(prevLine);
+        if (numMatch != null) {
+          final numStr = numMatch.group(1)!;
+          if (prevLine.trim() == '$numStr.') {
+            // Empty numbered item: exit list
+            final before = newValue.text.substring(0, prevLineStart);
+            final after = newValue.text.substring(newlineIndex + 1);
+            return TextEditingValue(
+              text: before + after,
+              selection: TextSelection.collapsed(offset: prevLineStart),
+            );
+          } else {
+            final currentNum = int.parse(numStr);
+            final nextPrefix = '${currentNum + 1}. ';
+            final before = newValue.text.substring(0, newlineIndex + 1);
+            final after = newValue.text.substring(newlineIndex + 1);
+            return TextEditingValue(
+              text: before + nextPrefix + after,
+              selection: TextSelection.collapsed(offset: newlineIndex + 1 + nextPrefix.length),
+            );
+          }
+        }
+
+        // Quote
+        if (prevLine.startsWith('> ')) {
+          if (prevLine.trim() == '>') {
+            // Empty quote: exit quote
+            final before = newValue.text.substring(0, prevLineStart);
+            final after = newValue.text.substring(newlineIndex + 1);
+            return TextEditingValue(
+              text: before + after,
+              selection: TextSelection.collapsed(offset: prevLineStart),
+            );
+          } else {
+            const nextPrefix = '> ';
+            final before = newValue.text.substring(0, newlineIndex + 1);
+            final after = newValue.text.substring(newlineIndex + 1);
+            return TextEditingValue(
+              text: before + nextPrefix + after,
+              selection: TextSelection.collapsed(offset: newlineIndex + 1 + nextPrefix.length),
+            );
+          }
+        }
+      }
+    }
+
+    return newValue;
+  }
+
+  /// Programmatic helper to trigger Enter/newline handling.
+  void handleNewline() {
+    final curText = text;
+    final sel = selection;
+    final pos = sel.isValid ? sel.baseOffset.clamp(0, curText.length) : curText.length;
+    final simulatedOld = value;
+    final simulatedNew = TextEditingValue(
+      text: '${curText.substring(0, pos)}\n${curText.substring(pos)}',
+      selection: TextSelection.collapsed(offset: pos + 1),
+    );
+    _recordSnapshot();
+    value = formatNewline(simulatedOld, simulatedNew);
+  }
+
   void _recordSnapshot() {
     if (_undoStack.isEmpty || _undoStack.last.text != value.text) {
       _undoStack.add(value);
@@ -282,6 +533,7 @@ class RichContentController extends TextEditingController {
       final line = lines[i];
       final isLast = i == lines.length - 1;
 
+      String contentLine = line;
       TextStyle lineStyle = baseStyle;
 
       if (line.startsWith('# ')) {
@@ -290,26 +542,82 @@ class RichContentController extends TextEditingController {
           fontWeight: FontWeight.bold,
           height: 1.3,
         );
+        lineSpans.add(const TextSpan(text: '# ', style: _hiddenSyntaxStyle));
+        contentLine = line.substring(2);
       } else if (line.startsWith('## ')) {
         lineStyle = baseStyle.copyWith(
           fontSize: (baseStyle.fontSize ?? 16.0) * 1.3,
           fontWeight: FontWeight.bold,
           height: 1.3,
         );
+        lineSpans.add(const TextSpan(text: '## ', style: _hiddenSyntaxStyle));
+        contentLine = line.substring(3);
       } else if (line.startsWith('### ')) {
         lineStyle = baseStyle.copyWith(
           fontSize: (baseStyle.fontSize ?? 16.0) * 1.15,
           fontWeight: FontWeight.w700,
           height: 1.3,
         );
+        lineSpans.add(const TextSpan(text: '### ', style: _hiddenSyntaxStyle));
+        contentLine = line.substring(4);
       } else if (line.startsWith('> ')) {
         lineStyle = baseStyle.copyWith(
           fontStyle: FontStyle.italic,
           color: baseStyle.color?.withValues(alpha: 0.75) ?? colorScheme.onSurfaceVariant,
         );
+        lineSpans.add(TextSpan(
+          text: '▎',
+          style: lineStyle.copyWith(color: colorScheme.primary, fontWeight: FontWeight.bold),
+        ));
+        lineSpans.add(TextSpan(text: ' ', style: lineStyle));
+        contentLine = line.substring(2);
+      } else if (line.startsWith('- [ ] ') || line.startsWith('- [x] ')) {
+        final isChecked = line.startsWith('- [x] ');
+        lineSpans.add(TextSpan(
+          text: isChecked ? '☑' : '☐',
+          style: lineStyle.copyWith(
+            color: isChecked ? colorScheme.primary : colorScheme.onSurfaceVariant,
+            fontWeight: FontWeight.bold,
+          ),
+        ));
+        lineSpans.add(TextSpan(text: ' ', style: lineStyle));
+        lineSpans.add(TextSpan(
+          text: line.substring(2, 6),
+          style: _hiddenSyntaxStyle,
+        ));
+        contentLine = line.substring(6);
+        if (isChecked) {
+          lineStyle = lineStyle.copyWith(
+            decoration: TextDecoration.lineThrough,
+            color: baseStyle.color?.withValues(alpha: 0.6) ?? colorScheme.onSurfaceVariant,
+          );
+        }
+      } else if (line.startsWith('- ') || line.startsWith('* ') || line.startsWith('• ')) {
+        lineSpans.add(TextSpan(
+          text: '•',
+          style: lineStyle.copyWith(
+            color: colorScheme.primary,
+            fontWeight: FontWeight.bold,
+          ),
+        ));
+        lineSpans.add(TextSpan(text: ' ', style: lineStyle));
+        contentLine = line.substring(2);
+      } else {
+        final numMatch = RegExp(r'^(\d+\.\s)').firstMatch(line);
+        if (numMatch != null) {
+          final prefixText = numMatch.group(1)!;
+          lineSpans.add(TextSpan(
+            text: prefixText,
+            style: lineStyle.copyWith(
+              color: colorScheme.primary,
+              fontWeight: FontWeight.bold,
+            ),
+          ));
+          contentLine = line.substring(prefixText.length);
+        }
       }
 
-      final inlineSpans = _parseInlineSpans(line, lineStyle, colorScheme);
+      final inlineSpans = _parseInlineSpans(contentLine, lineStyle, colorScheme);
       lineSpans.addAll(inlineSpans);
 
       if (!isLast) {
@@ -344,60 +652,69 @@ class RichContentController extends TextEditingController {
         ));
       }
 
-      final matchedText = match.group(0)!;
-
       if (match.group(1) != null) {
-        // Bold
-        spans.add(TextSpan(
-          text: matchedText,
-          style: lineStyle.copyWith(fontWeight: FontWeight.bold),
-        ));
+        // Bold: hide ** delimiters, render styled content
+        final content = match.group(2)!;
+        spans.add(const TextSpan(text: '**', style: _hiddenSyntaxStyle));
+        spans.addAll(_parseInlineSpans(content, lineStyle.copyWith(fontWeight: FontWeight.bold), colorScheme));
+        spans.add(const TextSpan(text: '**', style: _hiddenSyntaxStyle));
       } else if (match.group(3) != null) {
-        // Italic
-        spans.add(TextSpan(
-          text: matchedText,
-          style: lineStyle.copyWith(fontStyle: FontStyle.italic),
-        ));
+        // Italic: hide * delimiters, render styled content
+        final content = match.group(4)!;
+        spans.add(const TextSpan(text: '*', style: _hiddenSyntaxStyle));
+        spans.addAll(_parseInlineSpans(content, lineStyle.copyWith(fontStyle: FontStyle.italic), colorScheme));
+        spans.add(const TextSpan(text: '*', style: _hiddenSyntaxStyle));
       } else if (match.group(5) != null) {
-        // Underline
-        spans.add(TextSpan(
-          text: matchedText,
-          style: lineStyle.copyWith(decoration: TextDecoration.underline),
-        ));
+        // Underline: hide <u> and </u>, render styled content
+        final content = match.group(6)!;
+        spans.add(const TextSpan(text: '<u>', style: _hiddenSyntaxStyle));
+        spans.addAll(_parseInlineSpans(content, lineStyle.copyWith(decoration: TextDecoration.underline), colorScheme));
+        spans.add(const TextSpan(text: '</u>', style: _hiddenSyntaxStyle));
       } else if (match.group(7) != null) {
-        // Strikethrough
-        spans.add(TextSpan(
-          text: matchedText,
-          style: lineStyle.copyWith(decoration: TextDecoration.lineThrough),
-        ));
+        // Strikethrough: hide ~~, render styled content
+        final content = match.group(8)!;
+        spans.add(const TextSpan(text: '~~', style: _hiddenSyntaxStyle));
+        spans.addAll(_parseInlineSpans(content, lineStyle.copyWith(decoration: TextDecoration.lineThrough), colorScheme));
+        spans.add(const TextSpan(text: '~~', style: _hiddenSyntaxStyle));
       } else if (match.group(9) != null) {
-        // Highlight
-        spans.add(TextSpan(
-          text: matchedText,
-          style: lineStyle.copyWith(
-            backgroundColor: Colors.amber.withValues(alpha: 0.35),
-          ),
+        // Highlight: hide ==, render highlighted content
+        final content = match.group(10)!;
+        spans.add(const TextSpan(text: '==', style: _hiddenSyntaxStyle));
+        spans.addAll(_parseInlineSpans(
+          content,
+          lineStyle.copyWith(backgroundColor: Colors.amber.withValues(alpha: 0.35)),
+          colorScheme,
         ));
+        spans.add(const TextSpan(text: '==', style: _hiddenSyntaxStyle));
       } else if (match.group(11) != null) {
-        // Image
+        // Image: ![alt](url) -> hide ![ and ](url), render alt text
+        final alt = match.group(12) ?? '';
+        final url = match.group(13) ?? '';
+        spans.add(const TextSpan(text: '![', style: _hiddenSyntaxStyle));
         spans.add(TextSpan(
-          text: matchedText,
+          text: alt,
           style: lineStyle.copyWith(
             color: colorScheme.tertiary,
             fontStyle: FontStyle.italic,
+            fontWeight: FontWeight.w600,
           ),
         ));
+        spans.add(TextSpan(text: ']($url)', style: _hiddenSyntaxStyle));
       } else if (match.group(14) != null) {
-        // Link
+        // Link: [label](url) -> hide [ and ](url), render label with link style
+        final label = match.group(15) ?? '';
+        final url = match.group(16) ?? '';
+        spans.add(const TextSpan(text: '[', style: _hiddenSyntaxStyle));
         spans.add(TextSpan(
-          text: matchedText,
+          text: label,
           style: lineStyle.copyWith(
             color: colorScheme.primary,
             decoration: TextDecoration.underline,
           ),
         ));
+        spans.add(TextSpan(text: ']($url)', style: _hiddenSyntaxStyle));
       } else {
-        spans.add(TextSpan(text: matchedText, style: lineStyle));
+        spans.add(TextSpan(text: match.group(0)!, style: lineStyle));
       }
 
       currentIndex = match.end;

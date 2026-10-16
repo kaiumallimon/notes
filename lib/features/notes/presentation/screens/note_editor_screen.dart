@@ -562,6 +562,9 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                                   controller: _contentController,
                                   focusNode: _contentFocusNode,
                                   textAlign: _contentAlignment,
+                                   inputFormatters: [
+                                     RichListTextInputFormatter(),
+                                   ],
                                   style: theme.textTheme.bodyLarge?.copyWith(
                                     color: textColor,
                                     height: 1.5,

@@ -1801,6 +1801,107 @@ void main() {
         ),
       );
     });
+
+    test('Multi-line selection list formatting works across all selected lines', () {
+      final controller = RichContentController(text: 'Item 1\nItem 2\nItem 3');
+      controller.selection = const TextSelection(baseOffset: 0, extentOffset: 20);
+
+      // Bullet List
+      controller.toggleBulletList();
+      expect(controller.text, '- Item 1\n- Item 2\n- Item 3');
+
+      // Toggle off
+      controller.toggleBulletList();
+      expect(controller.text, 'Item 1\nItem 2\nItem 3');
+
+      // Numbered List (sequential 1, 2, 3)
+      controller.toggleNumberedList();
+      expect(controller.text, '1. Item 1\n2. Item 2\n3. Item 3');
+
+      // Checklist
+      controller.toggleChecklist();
+      expect(controller.text, '- [ ] Item 1\n- [ ] Item 2\n- [ ] Item 3');
+    });
+
+    test('Google Docs Enter continuation and exit behavior for lists', () {
+      // 1. Bullet list continuation
+      final controller = RichContentController(text: '- Item 1');
+      controller.selection = const TextSelection.collapsed(offset: 8);
+      controller.handleNewline();
+      expect(controller.text, '- Item 1\n- ');
+      expect(controller.selection.baseOffset, 11);
+
+      // 2. Bullet list exit on empty bullet Enter
+      controller.handleNewline();
+      expect(controller.text, '- Item 1\n');
+
+      // 3. Numbered list continuation with auto-increment
+      final numController = RichContentController(text: '1. First task');
+      numController.selection = const TextSelection.collapsed(offset: 13);
+      numController.handleNewline();
+      expect(numController.text, '1. First task\n2. ');
+
+      // 4. Numbered list exit on empty numbered Enter
+      numController.handleNewline();
+      expect(numController.text, '1. First task\n');
+
+      // 5. Checklist continuation and exit
+      final checkController = RichContentController(text: '- [ ] Check task');
+      checkController.selection = const TextSelection.collapsed(offset: 16);
+      checkController.handleNewline();
+      expect(checkController.text, '- [ ] Check task\n- [ ] ');
+      checkController.handleNewline();
+      expect(checkController.text, '- [ ] Check task\n');
+
+      // 6. Backspace on empty prefix clears prefix
+      final oldVal = const TextEditingValue(
+        text: '- ',
+        selection: TextSelection.collapsed(offset: 2),
+      );
+      final newVal = const TextEditingValue(
+        text: '-',
+        selection: TextSelection.collapsed(offset: 1),
+      );
+      final result = RichContentController.formatNewline(oldVal, newVal);
+      expect(result.text, '');
+    });
+
+    testWidgets('buildTextSpan hides syntax delimiters and preserves total text length', (tester) async {
+      const rawText = 'Hello **World** and ==Highlight== and ~~Strike~~ and *Italic*';
+      final controller = RichContentController(text: rawText);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) {
+                final span = controller.buildTextSpan(
+                  context: context,
+                  style: const TextStyle(fontSize: 16),
+                  withComposing: false,
+                );
+
+                int countCharacters(InlineSpan s) {
+                  int total = 0;
+                  if (s is TextSpan) {
+                    if (s.text != null) total += s.text!.length;
+                    if (s.children != null) {
+                      for (final c in s.children!) {
+                        total += countCharacters(c);
+                      }
+                    }
+                  }
+                  return total;
+                }
+
+                expect(countCharacters(span), rawText.length);
+                return const Text('Rendered');
+              },
+            ),
+          ),
+        ),
+      );
+    });
   });
 
   group('NoteEditorScreen Rich Content Editor Widget Tests', () {
