@@ -135,29 +135,41 @@ class _NotesHomeScreenState extends State<NotesHomeScreen> {
                           ),
                           const SizedBox(width: 12.0),
                           Expanded(
-                            child: TextField(
-                              focusNode: _searchFocusNode,
-                              controller: _searchController,
-                              onChanged: notesProvider.setSearchQuery,
-                              textInputAction: TextInputAction.search,
-                              maxLines: 1,
-                              textAlignVertical: TextAlignVertical.center,
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                color: colorScheme.onSurface,
-                              ),
-                              decoration: InputDecoration(
-                                hintText: AppStrings.searchHint,
-                                hintStyle: theme.textTheme.bodyMedium?.copyWith(
-                                  color: colorScheme.outline,
+                            child: Theme(
+                              data: theme.copyWith(
+                                inputDecorationTheme: const InputDecorationTheme(
+                                  filled: false,
+                                  fillColor: Colors.transparent,
                                 ),
-                                isDense: true,
-                                isCollapsed: true,
-                                border: InputBorder.none,
-                                enabledBorder: InputBorder.none,
-                                focusedBorder: InputBorder.none,
-                                errorBorder: InputBorder.none,
-                                disabledBorder: InputBorder.none,
-                                contentPadding: EdgeInsets.zero,
+                              ),
+                              child: TextField(
+                                focusNode: _searchFocusNode,
+                                controller: _searchController,
+                                onChanged: notesProvider.setSearchQuery,
+                                textInputAction: TextInputAction.search,
+                                maxLines: 1,
+                                textAlignVertical: TextAlignVertical.center,
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  color: colorScheme.onSurface,
+                                ),
+                                decoration: InputDecoration(
+                                  hintText: AppStrings.searchHint,
+                                  hintStyle: theme.textTheme.bodyMedium?.copyWith(
+                                    color: colorScheme.outline,
+                                  ),
+                                  filled: false,
+                                  fillColor: Colors.transparent,
+                                  focusColor: Colors.transparent,
+                                  hoverColor: Colors.transparent,
+                                  isDense: true,
+                                  isCollapsed: true,
+                                  border: InputBorder.none,
+                                  enabledBorder: InputBorder.none,
+                                  focusedBorder: InputBorder.none,
+                                  errorBorder: InputBorder.none,
+                                  disabledBorder: InputBorder.none,
+                                  contentPadding: EdgeInsets.zero,
+                                ),
                               ),
                             ),
                           ),
