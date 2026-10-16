@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../core/constants/app_dimensions.dart';
+import '../../../../core/constants/app_motion.dart';
 import '../../../../core/constants/app_radius.dart';
 import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/strings/app_strings.dart';
@@ -31,28 +32,65 @@ class AddTaskBottomSheet extends StatefulWidget {
 
 class _AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
   late final TextEditingController _titleController;
-  late final TextEditingController _subtasksController;
+  late final TextEditingController _newSubtaskController;
+  late final FocusNode _titleFocusNode;
+  late final FocusNode _newSubtaskFocusNode;
   DateTime? _selectedDueDate;
+  final List<String> _subtasks = [];
 
   @override
   void initState() {
     super.initState();
     _titleController = TextEditingController(text: widget.initialTask?.title ?? '');
+    _newSubtaskController = TextEditingController();
+    _titleFocusNode = FocusNode();
+    _newSubtaskFocusNode = FocusNode();
 
-    // If initialTask has subtasks, join them with newlines; otherwise fallback to description
-    final initialSubtasksText = widget.initialTask != null && widget.initialTask!.hasSubtasks
-        ? widget.initialTask!.subtasks.map((s) => s.title).join('\n')
-        : (widget.initialTask?.description ?? '');
+    if (widget.initialTask != null && widget.initialTask!.hasSubtasks) {
+      _subtasks.addAll(widget.initialTask!.subtasks.map((s) => s.title));
+    } else if (widget.initialTask?.description.isNotEmpty == true) {
+      final lines = widget.initialTask!.description.split('\n').map((l) => l.trim()).where((l) => l.isNotEmpty);
+      _subtasks.addAll(lines);
+    }
 
-    _subtasksController = TextEditingController(text: initialSubtasksText);
     _selectedDueDate = widget.initialTask?.dueDate;
   }
 
   @override
   void dispose() {
     _titleController.dispose();
-    _subtasksController.dispose();
+    _newSubtaskController.dispose();
+    _titleFocusNode.dispose();
+    _newSubtaskFocusNode.dispose();
     super.dispose();
+  }
+
+  void _addSubtask() {
+    final text = _newSubtaskController.text.trim();
+    if (text.isEmpty) return;
+
+    AppHaptics.lightImpact();
+    setState(() {
+      _subtasks.add(text);
+      _newSubtaskController.clear();
+    });
+    _newSubtaskFocusNode.requestFocus();
+  }
+
+  void _onSubtaskSubmitted(String value) {
+    final text = value.trim();
+    if (text.isNotEmpty) {
+      _addSubtask();
+    } else if (_titleController.text.trim().isNotEmpty) {
+      _handleSave();
+    }
+  }
+
+  void _removeSubtask(int index) {
+    AppHaptics.selectionClick();
+    setState(() {
+      _subtasks.removeAt(index);
+    });
   }
 
   void _handleSave() {
@@ -61,16 +99,18 @@ class _AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
 
     AppHaptics.lightImpact();
 
-    // Parse multiline subtasks
-    final rawLines = _subtasksController.text.split('\n');
-    final subtaskLines = rawLines.map((l) => l.trim()).where((l) => l.isNotEmpty).toList();
+    // Include any trailing text currently in the subtask field
+    final pendingSubtask = _newSubtaskController.text.trim();
+    final allSubtaskTitles = List<String>.from(_subtasks);
+    if (pendingSubtask.isNotEmpty) {
+      allSubtaskTitles.add(pendingSubtask);
+    }
 
     final List<SubTaskEntity> subtasks = [];
     final existingSubtasks = widget.initialTask?.subtasks ?? const [];
 
-    for (int i = 0; i < subtaskLines.length; i++) {
-      final line = subtaskLines[i];
-      // Reuse existing id and isDone if editing matching subtask
+    for (int i = 0; i < allSubtaskTitles.length; i++) {
+      final line = allSubtaskTitles[i];
       final existing = i < existingSubtasks.length ? existingSubtasks[i] : null;
       subtasks.add(
         SubTaskEntity(
@@ -85,7 +125,7 @@ class _AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
     if (widget.initialTask != null) {
       final updated = widget.initialTask!.copyWith(
         title: title,
-        description: subtaskLines.isNotEmpty ? subtaskLines.join('\n') : '',
+        description: allSubtaskTitles.isNotEmpty ? allSubtaskTitles.join('\n') : '',
         dueDate: _selectedDueDate,
         subtasks: subtasks,
       );
@@ -93,7 +133,7 @@ class _AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
     } else {
       provider.addTask(
         title,
-        description: subtaskLines.isNotEmpty ? subtaskLines.join('\n') : '',
+        description: allSubtaskTitles.isNotEmpty ? allSubtaskTitles.join('\n') : '',
         dueDate: _selectedDueDate,
         subtasks: subtasks,
       );
@@ -133,134 +173,213 @@ class _AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
       padding: EdgeInsets.only(
         left: AppSpacing.space4,
         right: AppSpacing.space4,
-        top: AppSpacing.space4,
+        top: AppSpacing.space3,
         bottom: AppSpacing.space4 + viewInsets.bottom,
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // Drag handle pill
-          Center(
-            child: Container(
-              width: AppDimensions.bottomSheetGrabberWidth,
-              height: AppDimensions.bottomSheetGrabberHeight,
-              margin: const EdgeInsets.only(bottom: AppSpacing.space3),
-              decoration: BoxDecoration(
-                color: colorScheme.outlineVariant,
-                borderRadius: AppRadius.radiusFull,
-              ),
-            ),
-          ),
-
-          // Title field
-          TextField(
-            controller: _titleController,
-            autofocus: true,
-            textCapitalization: TextCapitalization.sentences,
-            style: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w600,
-              color: colorScheme.onSurface,
-            ),
-            decoration: InputDecoration(
-              hintText: AppStrings.taskTitleHint,
-              hintStyle: theme.textTheme.titleMedium?.copyWith(
-                color: colorScheme.outline,
-              ),
-              border: InputBorder.none,
-              isDense: true,
-              contentPadding: const EdgeInsets.symmetric(vertical: AppSpacing.space2),
-            ),
-            onSubmitted: (_) => _handleSave(),
-          ),
-
-          AppSpacing.gapH8,
-
-          // Subtasks Multiline Field
-          TextField(
-            controller: _subtasksController,
-            textCapitalization: TextCapitalization.sentences,
-            maxLines: 5,
-            minLines: 2,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: colorScheme.onSurfaceVariant,
-            ),
-            decoration: InputDecoration(
-              hintText: 'Add subtasks (multiline = multiple tasks under this task)',
-              hintStyle: theme.textTheme.bodyMedium?.copyWith(
-                color: colorScheme.outline,
-              ),
-              border: OutlineInputBorder(
-                borderRadius: AppRadius.radiusMd,
-                borderSide: BorderSide(
-                  color: colorScheme.outlineVariant.withValues(alpha: 0.4),
-                  width: AppDimensions.strokeThin,
-                ),
-              ),
-              enabledBorder: OutlineInputBorder(
-                borderRadius: AppRadius.radiusMd,
-                borderSide: BorderSide(
-                  color: colorScheme.outlineVariant.withValues(alpha: 0.4),
-                  width: AppDimensions.strokeThin,
-                ),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: AppRadius.radiusMd,
-                borderSide: BorderSide(
-                  color: colorScheme.primary,
-                  width: AppDimensions.strokeMedium,
-                ),
-              ),
-              contentPadding: const EdgeInsets.all(AppSpacing.space3),
-            ),
-          ),
-
-          AppSpacing.gapH12,
-
-          // Actions row (Due Date chip + Add/Save button)
-          Row(
-            children: [
-              FilterChip(
-                label: Text(
-                  _selectedDueDate != null
-                      ? '${_selectedDueDate!.day}/${_selectedDueDate!.month}/${_selectedDueDate!.year}'
-                      : AppStrings.taskDueDate,
-                ),
-                avatar: Icon(
-                  Icons.calendar_today_outlined,
-                  size: AppDimensions.iconSmall,
-                  color: _selectedDueDate != null ? colorScheme.primary : colorScheme.outline,
-                ),
-                selected: _selectedDueDate != null,
-                onSelected: (_) => _pickDueDate(),
-                shape: const RoundedRectangleBorder(
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Drag handle grabber
+            Center(
+              child: Container(
+                width: AppDimensions.bottomSheetGrabberWidth,
+                height: AppDimensions.bottomSheetGrabberHeight,
+                margin: const EdgeInsets.only(bottom: AppSpacing.space3),
+                decoration: BoxDecoration(
+                  color: colorScheme.outlineVariant,
                   borderRadius: AppRadius.radiusFull,
                 ),
               ),
-              if (_selectedDueDate != null) ...[
-                IconButton(
-                  icon: const Icon(Icons.close_rounded, size: AppDimensions.iconSmall),
-                  onPressed: () {
-                    AppHaptics.selectionClick();
-                    setState(() => _selectedDueDate = null);
-                  },
-                  visualDensity: VisualDensity.compact,
+            ),
+
+            // 1. Task Title Row with Task Icon on the left & zero border
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Icon(
+                  Icons.radio_button_unchecked_rounded,
+                  size: 22.0,
+                  color: colorScheme.primary,
+                ),
+                AppSpacing.gapW12,
+                Expanded(
+                  child: TextField(
+                    focusNode: _titleFocusNode,
+                    controller: _titleController,
+                    autofocus: true,
+                    textCapitalization: TextCapitalization.sentences,
+                    textInputAction: TextInputAction.next,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: colorScheme.onSurface,
+                    ),
+                    decoration: InputDecoration(
+                      hintText: AppStrings.taskTitleHint,
+                      hintStyle: theme.textTheme.titleMedium?.copyWith(
+                        color: colorScheme.outline,
+                      ),
+                      filled: false,
+                      fillColor: Colors.transparent,
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      errorBorder: InputBorder.none,
+                      disabledBorder: InputBorder.none,
+                      isDense: true,
+                      contentPadding: const EdgeInsets.symmetric(vertical: 8.0),
+                    ),
+                    onSubmitted: (_) {
+                      _newSubtaskFocusNode.requestFocus();
+                    },
+                  ),
                 ),
               ],
-              const Spacer(),
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(),
-                child: const Text('Cancel'),
+            ),
+
+            AppSpacing.gapH8,
+
+            // 2. Visually rendered Subtasks with smooth transition
+            AnimatedSize(
+              duration: AppMotion.shortTransition,
+              curve: AppMotion.emphasized,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (int i = 0; i < _subtasks.length; i++)
+                    Padding(
+                      padding: const EdgeInsets.only(left: 34.0, bottom: 4.0),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 4.0),
+                        decoration: BoxDecoration(
+                          color: colorScheme.surfaceContainerLowest.withValues(alpha: 0.5),
+                          borderRadius: AppRadius.radiusSm,
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.check_box_outline_blank_rounded,
+                              size: 16.0,
+                              color: colorScheme.outline,
+                            ),
+                            AppSpacing.gapW8,
+                            Expanded(
+                              child: Text(
+                                _subtasks[i],
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  color: colorScheme.onSurface,
+                                ),
+                              ),
+                            ),
+                            IconButton(
+                              icon: const Icon(Icons.close_rounded, size: 14.0),
+                              tooltip: 'Remove subtask',
+                              visualDensity: VisualDensity.compact,
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
+                              onPressed: () => _removeSubtask(i),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                ],
               ),
-              AppSpacing.gapW8,
-              FilledButton.icon(
-                onPressed: _handleSave,
-                icon: const Icon(Icons.check_rounded, size: AppDimensions.iconSmall),
-                label: Text(widget.initialTask != null ? AppStrings.actionSave : AppStrings.actionAddTask),
+            ),
+
+            // 3. New Subtask Input Line with zero border
+            Padding(
+              padding: const EdgeInsets.only(left: 34.0),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.add_rounded,
+                    size: 18.0,
+                    color: colorScheme.outline,
+                  ),
+                  AppSpacing.gapW8,
+                  Expanded(
+                    child: TextField(
+                      focusNode: _newSubtaskFocusNode,
+                      controller: _newSubtaskController,
+                      textCapitalization: TextCapitalization.sentences,
+                      textInputAction: TextInputAction.done,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: colorScheme.onSurface,
+                      ),
+                      decoration: InputDecoration(
+                        hintText: _subtasks.isEmpty
+                            ? 'Add subtask (press Enter)'
+                            : 'Add another subtask...',
+                        hintStyle: theme.textTheme.bodyMedium?.copyWith(
+                          color: colorScheme.outline,
+                        ),
+                        filled: false,
+                        fillColor: Colors.transparent,
+                        border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        errorBorder: InputBorder.none,
+                        disabledBorder: InputBorder.none,
+                        isDense: true,
+                        contentPadding: const EdgeInsets.symmetric(vertical: 8.0),
+                      ),
+                      onSubmitted: _onSubtaskSubmitted,
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
-        ],
+            ),
+
+            AppSpacing.gapH16,
+
+            // 4. Actions row (Due Date chip + Cancel/Save buttons)
+            Row(
+              children: [
+                FilterChip(
+                  label: Text(
+                    _selectedDueDate != null
+                        ? '${_selectedDueDate!.day}/${_selectedDueDate!.month}/${_selectedDueDate!.year}'
+                        : AppStrings.taskDueDate,
+                  ),
+                  avatar: Icon(
+                    Icons.calendar_today_outlined,
+                    size: AppDimensions.iconSmall,
+                    color: _selectedDueDate != null ? colorScheme.primary : colorScheme.outline,
+                  ),
+                  selected: _selectedDueDate != null,
+                  onSelected: (_) => _pickDueDate(),
+                  shape: const RoundedRectangleBorder(
+                    borderRadius: AppRadius.radiusFull,
+                  ),
+                ),
+                if (_selectedDueDate != null) ...[
+                  IconButton(
+                    icon: const Icon(Icons.close_rounded, size: AppDimensions.iconSmall),
+                    onPressed: () {
+                      AppHaptics.selectionClick();
+                      setState(() => _selectedDueDate = null);
+                    },
+                    visualDensity: VisualDensity.compact,
+                  ),
+                ],
+                const Spacer(),
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: const Text('Cancel'),
+                ),
+                AppSpacing.gapW8,
+                FilledButton.icon(
+                  onPressed: _handleSave,
+                  icon: const Icon(Icons.check_rounded, size: AppDimensions.iconSmall),
+                  label: Text(widget.initialTask != null ? AppStrings.actionSave : AppStrings.actionAddTask),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

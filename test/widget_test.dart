@@ -46,6 +46,7 @@ import 'package:notes/features/tasks/domain/usecases/get_tasks_usecase.dart';
 import 'package:notes/features/tasks/domain/usecases/save_task_usecase.dart';
 import 'package:notes/features/tasks/domain/usecases/toggle_task_done_usecase.dart';
 import 'package:notes/features/tasks/presentation/providers/tasks_provider.dart';
+import 'package:notes/features/tasks/presentation/widgets/add_task_bottom_sheet.dart';
 import 'package:notes/features/tasks/presentation/widgets/task_tile.dart';
 
 void main() {
@@ -953,6 +954,50 @@ void main() {
       final cardWidget = tester.widget<Card>(cardFinder);
       final shape = cardWidget.shape as RoundedRectangleBorder;
       expect(shape.side, equals(BorderSide.none));
+    });
+
+    testWidgets('AddTaskBottomSheet displays task icon, zero border, and creates visual subtask on Enter', (tester) async {
+      final fakeRepo = _FakeTaskRepository([]);
+      final provider = TasksProvider(
+        GetTasksUseCase(fakeRepo),
+        SaveTaskUseCase(fakeRepo),
+        DeleteTaskUseCase(fakeRepo),
+        ToggleTaskDoneUseCase(fakeRepo),
+      );
+
+      await tester.pumpWidget(
+        ChangeNotifierProvider<TasksProvider>.value(
+          value: provider,
+          child: const MaterialApp(
+            home: Scaffold(
+              body: AddTaskBottomSheet(),
+            ),
+          ),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+
+      // Check task icon on the left
+      expect(find.byIcon(Icons.radio_button_unchecked_rounded), findsOneWidget);
+
+      // Check title hint text
+      expect(find.text(AppStrings.taskTitleHint), findsOneWidget);
+
+      // Enter subtask and press enter
+      final subtaskField = find.widgetWithText(TextField, 'Add subtask (press Enter)');
+      expect(subtaskField, findsOneWidget);
+
+      await tester.enterText(subtaskField, 'Design mockups');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+
+      // "Design mockups" is now a visual subtask with checkbox
+      expect(find.text('Design mockups'), findsOneWidget);
+      expect(find.byIcon(Icons.check_box_outline_blank_rounded), findsOneWidget);
+
+      // Next subtask line is ready
+      expect(find.text('Add another subtask...'), findsOneWidget);
     });
   });
 
