@@ -96,9 +96,9 @@ class _AddEditFolderDialogState extends State<AddEditFolderDialog> {
                 spacing: AppSpacing.space2,
                 runSpacing: AppSpacing.space2,
                 children: List.generate(
-                  AppColors.noteColorPresets.length,
+                  AppColors.folderColorPresets.length,
                   (index) {
-                    final preset = AppColors.noteColorPresets[index];
+                    final preset = AppColors.folderColorPresets[index];
                     final isSelected = _selectedColorIndex == index;
                     final color = index == 0
                         ? colorScheme.primary

@@ -51,6 +51,8 @@ import 'package:notes/features/tasks/presentation/screens/archived_tasks_screen.
 import 'package:notes/features/tasks/presentation/screens/tasks_screen.dart';
 import 'package:notes/features/tasks/presentation/widgets/add_task_bottom_sheet.dart';
 import 'package:notes/features/tasks/presentation/widgets/task_tile.dart';
+import 'package:notes/core/theme/app_colors.dart';
+import 'package:notes/features/notes/presentation/widgets/color_picker_bottom_sheet.dart';
 
 void main() {
   setUpAll(() {
@@ -1177,6 +1179,150 @@ void main() {
       final theme = AppTheme.light(primaryColor: Colors.deepPurple);
       expect(theme.floatingActionButtonTheme.shape, const CircleBorder());
       expect(theme.colorScheme.primary, isNotNull);
+    });
+  });
+
+  group('Background Image Themes and 9:16 Color Picker Bottom Sheet Tests', () {
+    test('AppColors.noteColorPresets contains all original solid colors and all 10 background themes named accurately', () {
+      expect(AppColors.noteColorPresets.length, 18);
+
+      // First 8 are solid colors (0..7)
+      expect(AppColors.folderColorPresets.length, 8);
+      for (int i = 0; i < 8; i++) {
+        expect(AppColors.noteColorPresets[i].isImageTheme, isFalse);
+      }
+
+      // Next 10 are image themes (8..17)
+      final expectedThemes = [
+        'Akash Udayan',
+        'Alessio Soggetti',
+        'Anchor Lee',
+        'Andrej Lisakov',
+        'Annie Spratt (Dark)',
+        'Annie Spratt (Pastel)',
+        'Edgar',
+        'Jean-Philippe Delberghe',
+        'Logan Voss',
+        'Martin Martz',
+      ];
+
+      for (int i = 0; i < expectedThemes.length; i++) {
+        final preset = AppColors.noteColorPresets[8 + i];
+        expect(preset.name, expectedThemes[i]);
+        expect(preset.isImageTheme, isTrue);
+        expect(preset.imageAsset, isNotNull);
+        expect(preset.imageAsset, startsWith('assets/background_themes/'));
+        expect(preset.scrimOpacity, greaterThan(0.0));
+        expect(preset.textColor, isNotNull);
+        expect(preset.secondaryTextColor, isNotNull);
+      }
+    });
+
+    testWidgets('ColorPickerBottomSheet displays 9:16 ratio cards in a 2-column grid with theme names at the bottom', (tester) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 2.625;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      int? selectedColor;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light(),
+          home: Scaffold(
+            body: Builder(
+              builder: (context) {
+                return ElevatedButton(
+                  onPressed: () {
+                    ColorPickerBottomSheet.show(
+                      context: context,
+                      selectedColorIndex: 0,
+                      onColorSelected: (idx) => selectedColor = idx,
+                    );
+                  },
+                  child: const Text('Open Picker'),
+                );
+              },
+            ),
+          ),
+        ),
+      );
+
+      // Open sheet
+      await tester.tap(find.text('Open Picker'));
+      await tester.pumpAndSettle();
+
+      // Verify title is "Change note color"
+      expect(find.text(AppStrings.tooltipColorPicker), findsOneWidget);
+
+      // Verify GridView exists with 2 columns and 9:16 aspect ratio
+      final gridViewFinder = find.byType(GridView);
+      expect(gridViewFinder, findsOneWidget);
+      final gridView = tester.widget<GridView>(gridViewFinder);
+      final delegate = gridView.gridDelegate as SliverGridDelegateWithFixedCrossAxisCount;
+      expect(delegate.crossAxisCount, 2);
+      expect(delegate.childAspectRatio, 9 / 16);
+
+      // Verify theme names at the bottom of cards
+      expect(find.text('Default'), findsOneWidget);
+      expect(find.text('Amber'), findsOneWidget);
+
+      // Scroll to reveal image theme cards
+      await tester.scrollUntilVisible(
+        find.text('Akash Udayan'),
+        200.0,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Akash Udayan'), findsOneWidget);
+
+      // Tap on an image theme card (Akash Udayan, index 8)
+      await tester.tap(find.text('Akash Udayan'));
+      await tester.pumpAndSettle();
+
+      expect(selectedColor, 8);
+    });
+
+    testWidgets('NoteCard renders image background and adapted text styling for image themes', (tester) async {
+      final imageNote = NoteEntity(
+        id: 'img_note_1',
+        title: 'Starry Night',
+        content: 'Reflective thoughts in the dark forest',
+        colorIndex: 8, // Akash Udayan
+        createdAt: DateTime.now(),
+        updatedAt: DateTime.now(),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light(),
+          home: Scaffold(
+            body: NoteCard(
+              note: imageNote,
+              onTap: () {},
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      // Verify note title and content are displayed
+      expect(find.text('Starry Night'), findsOneWidget);
+      expect(find.text('Reflective thoughts in the dark forest'), findsOneWidget);
+
+      // Verify Image.asset is present for the theme
+      final imageFinder = find.byType(Image);
+      expect(imageFinder, findsOneWidget);
+      final imageWidget = tester.widget<Image>(imageFinder);
+      final assetImage = imageWidget.image as AssetImage;
+      expect(assetImage.assetName, 'assets/background_themes/akash-udayan-_lbn6Ixu8_8-unsplash.jpg');
+
+      // Verify title color matches preset textColor (white)
+      final titleText = tester.widget<Text>(find.text('Starry Night'));
+      expect(titleText.style?.color, Colors.white);
     });
   });
 }

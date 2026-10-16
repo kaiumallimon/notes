@@ -32,8 +32,8 @@ class FolderTile extends StatelessWidget {
     final colorScheme = theme.colorScheme;
     final isAll = folder == null;
 
-    final color = !isAll && folder!.colorIndex > 0 && folder!.colorIndex < AppColors.noteColorPresets.length
-        ? AppColors.noteColorPresets[folder!.colorIndex].resolve(theme.brightness)
+    final color = !isAll && folder!.colorIndex > 0 && folder!.colorIndex < AppColors.folderColorPresets.length
+        ? AppColors.folderColorPresets[folder!.colorIndex].resolve(theme.brightness)
         : colorScheme.primary;
 
     return Card(

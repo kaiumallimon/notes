@@ -72,9 +72,11 @@ abstract final class AppColors {
   static const Color darkErrorContainer = Color(0xFF93000A);
   static const Color darkOnErrorContainer = Color(0xFFFFDAD6);
 
-  /// Palette of pastel M3 tonal container tints for individual note customization.
+  /// Palette of note customization themes including pastel M3 tonal container tints
+  /// and full-bleed photographic background themes from assets/background_themes.
   /// Uses index 0 as default (uncolored/container-surface).
   static const List<NoteColorOption> noteColorPresets = [
+    // 1. Classic Pastel Tonal Colors
     NoteColorOption(id: 0, lightColor: Colors.transparent, darkColor: Colors.transparent, name: 'Default'),
     NoteColorOption(id: 1, lightColor: Color(0xFFFFF0D4), darkColor: Color(0xFF3D2E14), name: 'Amber'),
     NoteColorOption(id: 2, lightColor: Color(0xFFEAF5D5), darkColor: Color(0xFF273815), name: 'Sage'),
@@ -83,7 +85,133 @@ abstract final class AppColors {
     NoteColorOption(id: 5, lightColor: Color(0xFFEDE4FF), darkColor: Color(0xFF2C1B4A), name: 'Lavender'),
     NoteColorOption(id: 6, lightColor: Color(0xFFFFE3EC), darkColor: Color(0xFF451928), name: 'Rose'),
     NoteColorOption(id: 7, lightColor: Color(0xFFFEEAD8), darkColor: Color(0xFF422312), name: 'Coral'),
+
+    // 2. High Quality Background Image Themes (from assets/background_themes)
+    NoteColorOption(
+      id: 8,
+      name: 'Akash Udayan',
+      imageAsset: 'assets/background_themes/akash-udayan-_lbn6Ixu8_8-unsplash.jpg',
+      lightColor: Color(0xFF1A382A),
+      darkColor: Color(0xFF0F221A),
+      scrimColor: Colors.black,
+      scrimOpacity: 0.35,
+      textColor: Colors.white,
+      secondaryTextColor: Color(0xFFD8E5DD),
+      overrideBrightness: Brightness.dark,
+    ),
+    NoteColorOption(
+      id: 9,
+      name: 'Alessio Soggetti',
+      imageAsset: 'assets/background_themes/alessio-soggetti-cfKC0UOZHJo-unsplash.jpg',
+      lightColor: Color(0xFFD9E8F5),
+      darkColor: Color(0xFF1B2F44),
+      scrimColor: Colors.white,
+      scrimOpacity: 0.22,
+      textColor: Color(0xFF0F1E36),
+      secondaryTextColor: Color(0xFF334A6A),
+      overrideBrightness: Brightness.light,
+    ),
+    NoteColorOption(
+      id: 10,
+      name: 'Anchor Lee',
+      imageAsset: 'assets/background_themes/anchor-lee-kO1G3neRA2o-unsplash.jpg',
+      lightColor: Color(0xFFF4F6F8),
+      darkColor: Color(0xFF22252A),
+      scrimColor: Colors.white,
+      scrimOpacity: 0.20,
+      textColor: Color(0xFF1B1D22),
+      secondaryTextColor: Color(0xFF565B66),
+      overrideBrightness: Brightness.light,
+    ),
+    NoteColorOption(
+      id: 11,
+      name: 'Andrej Lisakov',
+      imageAsset: 'assets/background_themes/andrej-lisakov-g3z-CgUiPtg-unsplash.jpg',
+      lightColor: Color(0xFF2C2E33),
+      darkColor: Color(0xFF16171A),
+      scrimColor: Colors.black,
+      scrimOpacity: 0.35,
+      textColor: Colors.white,
+      secondaryTextColor: Color(0xFFCCCCCC),
+      overrideBrightness: Brightness.dark,
+    ),
+    NoteColorOption(
+      id: 12,
+      name: 'Annie Spratt (Dark)',
+      imageAsset: 'assets/background_themes/annie-spratt-6a3nqQ1YwBw-unsplash.jpg',
+      lightColor: Color(0xFF2E3236),
+      darkColor: Color(0xFF181B1E),
+      scrimColor: Colors.black,
+      scrimOpacity: 0.30,
+      textColor: Colors.white,
+      secondaryTextColor: Color(0xFFCCCCCC),
+      overrideBrightness: Brightness.dark,
+    ),
+    NoteColorOption(
+      id: 13,
+      name: 'Annie Spratt (Pastel)',
+      imageAsset: 'assets/background_themes/annie-spratt-zA7I5BtFbvw-unsplash.jpg',
+      lightColor: Color(0xFFFFF0EA),
+      darkColor: Color(0xFF3D2A2E),
+      scrimColor: Colors.white,
+      scrimOpacity: 0.25,
+      textColor: Color(0xFF2E2024),
+      secondaryTextColor: Color(0xFF664D55),
+      overrideBrightness: Brightness.light,
+    ),
+    NoteColorOption(
+      id: 14,
+      name: 'Edgar',
+      imageAsset: 'assets/background_themes/edgar-nKC772R_qog-unsplash.jpg',
+      lightColor: Color(0xFF3E332A),
+      darkColor: Color(0xFF231C16),
+      scrimColor: Colors.black,
+      scrimOpacity: 0.38,
+      textColor: Colors.white,
+      secondaryTextColor: Color(0xFFEDEDED),
+      overrideBrightness: Brightness.dark,
+    ),
+    NoteColorOption(
+      id: 15,
+      name: 'Jean-Philippe Delberghe',
+      imageAsset: 'assets/background_themes/jean-philippe-delberghe-75xPHEQBmvA-unsplash.jpg',
+      lightColor: Color(0xFFF3F5F8),
+      darkColor: Color(0xFF23272E),
+      scrimColor: Colors.white,
+      scrimOpacity: 0.20,
+      textColor: Color(0xFF1C2028),
+      secondaryTextColor: Color(0xFF4F5563),
+      overrideBrightness: Brightness.light,
+    ),
+    NoteColorOption(
+      id: 16,
+      name: 'Logan Voss',
+      imageAsset: 'assets/background_themes/logan-voss-O5-uc66bMzA-unsplash.jpg',
+      lightColor: Color(0xFFE2F1FD),
+      darkColor: Color(0xFF152A3F),
+      scrimColor: Colors.white,
+      scrimOpacity: 0.28,
+      textColor: Color(0xFF0C2440),
+      secondaryTextColor: Color(0xFF28486D),
+      overrideBrightness: Brightness.light,
+    ),
+    NoteColorOption(
+      id: 17,
+      name: 'Martin Martz',
+      imageAsset: 'assets/background_themes/martin-martz-zjT3F_M2G0Q-unsplash.jpg',
+      lightColor: Color(0xFF1E2442),
+      darkColor: Color(0xFF101428),
+      scrimColor: Colors.black,
+      scrimOpacity: 0.30,
+      textColor: Colors.white,
+      secondaryTextColor: Color(0xFFD0D5EE),
+      overrideBrightness: Brightness.dark,
+    ),
   ];
+
+  /// Solid pastel color presets (0..7) used for folder coloring
+  static List<NoteColorOption> get folderColorPresets =>
+      noteColorPresets.where((p) => !p.isImageTheme).toList();
 }
 
 class NoteColorOption {
@@ -91,15 +219,42 @@ class NoteColorOption {
   final Color lightColor;
   final Color darkColor;
   final String name;
+  final String? imageAsset;
+  final Color? textColor;
+  final Color? secondaryTextColor;
+  final double scrimOpacity;
+  final Color scrimColor;
+  final Brightness? overrideBrightness;
 
   const NoteColorOption({
     required this.id,
     required this.lightColor,
     required this.darkColor,
     required this.name,
+    this.imageAsset,
+    this.textColor,
+    this.secondaryTextColor,
+    this.scrimOpacity = 0.0,
+    this.scrimColor = Colors.black,
+    this.overrideBrightness,
   });
 
+  bool get isImageTheme => imageAsset != null;
+
   Color resolve(Brightness brightness) {
+    if (isImageTheme) {
+      return scrimColor.withValues(alpha: scrimOpacity);
+    }
     return brightness == Brightness.dark ? darkColor : lightColor;
+  }
+
+  Color resolveTextColor(ThemeData theme) {
+    if (textColor != null) return textColor!;
+    return theme.colorScheme.onSurface;
+  }
+
+  Color resolveSecondaryTextColor(ThemeData theme) {
+    if (secondaryTextColor != null) return secondaryTextColor!;
+    return theme.colorScheme.outline;
   }
 }

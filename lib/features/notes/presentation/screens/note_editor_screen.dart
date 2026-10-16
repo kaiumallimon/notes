@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import '../../../../core/constants/app_dimensions.dart';
@@ -147,6 +148,14 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           final backgroundColor = colorPreset.id == 0
               ? colorScheme.surface
               : colorPreset.resolve(brightness);
+          final textColor = colorPreset.resolveTextColor(theme);
+          final secondaryTextColor = colorPreset.resolveSecondaryTextColor(theme);
+          final isDarkBackground = colorPreset.isImageTheme
+              ? (colorPreset.overrideBrightness == Brightness.dark)
+              : (brightness == Brightness.dark);
+          final systemOverlayStyle = isDarkBackground
+              ? SystemUiOverlayStyle.light
+              : SystemUiOverlayStyle.dark;
 
           return PopScope(
             canPop: false,
@@ -155,12 +164,19 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
               await _handleSaveAndExit();
             },
             child: Scaffold(
-              backgroundColor: backgroundColor,
+              extendBodyBehindAppBar: colorPreset.isImageTheme,
+              backgroundColor: colorPreset.isImageTheme ? Colors.black : backgroundColor,
               appBar: AppBar(
-                backgroundColor: backgroundColor,
+                systemOverlayStyle: systemOverlayStyle,
+                backgroundColor: colorPreset.isImageTheme ? Colors.transparent : backgroundColor,
                 elevation: 0,
+                scrolledUnderElevation: 0,
                 leading: IconButton(
-                  icon: const Icon(Icons.arrow_back_rounded, size: AppDimensions.iconStandard),
+                  icon: Icon(
+                    Icons.arrow_back_rounded,
+                    size: AppDimensions.iconStandard,
+                    color: textColor,
+                  ),
                   tooltip: AppStrings.tooltipBack,
                   onPressed: _handleSaveAndExit,
                 ),
@@ -169,7 +185,9 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                     icon: Icon(
                       editor.isPinned ? Icons.push_pin_rounded : Icons.push_pin_outlined,
                       size: AppDimensions.iconStandard,
-                      color: editor.isPinned ? colorScheme.primary : colorScheme.onSurfaceVariant,
+                      color: editor.isPinned
+                          ? (colorPreset.isImageTheme ? textColor : colorScheme.primary)
+                          : (colorPreset.isImageTheme ? secondaryTextColor : colorScheme.onSurfaceVariant),
                     ),
                     tooltip: AppStrings.tooltipPin,
                     onPressed: () {
@@ -178,7 +196,11 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                     },
                   ),
                   IconButton(
-                    icon: const Icon(Icons.palette_outlined, size: AppDimensions.iconStandard),
+                    icon: Icon(
+                      Icons.palette_outlined,
+                      size: AppDimensions.iconStandard,
+                      color: textColor,
+                    ),
                     tooltip: AppStrings.tooltipColorPicker,
                     onPressed: () {
                       AppHaptics.selectionClick();
@@ -190,9 +212,10 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                     },
                   ),
                   PopupMenuButton<String>(
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.more_vert_rounded,
                       size: AppDimensions.iconStandard,
+                      color: textColor,
                     ),
                     tooltip: AppStrings.tooltipMore,
                     shape: const RoundedRectangleBorder(borderRadius: AppRadius.radiusMd),
@@ -306,96 +329,117 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                   AppSpacing.gapW8,
                 ],
               ),
-              body: SafeArea(
-                child: SingleChildScrollView(
-                  padding: AppSpacing.paddingEditor,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Title input
-                      TextField(
-                        controller: _titleController,
-                        style: theme.textTheme.headlineSmall?.copyWith(
-                          fontWeight: FontWeight.bold,
-                          color: colorScheme.onSurface,
-                        ),
-                        decoration: InputDecoration(
-                          hintText: AppStrings.noteTitleHint,
-                          hintStyle: theme.textTheme.headlineSmall?.copyWith(
-                            color: colorScheme.outline,
-                            fontWeight: FontWeight.bold,
+              body: Stack(
+                fit: StackFit.expand,
+                children: [
+                  if (colorPreset.isImageTheme) ...[
+                    Positioned.fill(
+                      child: Image.asset(
+                        colorPreset.imageAsset!,
+                        fit: BoxFit.cover,
+                      ),
+                    ),
+                    Positioned.fill(
+                      child: Container(
+                        color: colorPreset.scrimColor.withValues(alpha: colorPreset.scrimOpacity),
+                      ),
+                    ),
+                  ],
+                  SafeArea(
+                    child: SingleChildScrollView(
+                      padding: EdgeInsets.fromLTRB(
+                        AppSpacing.space5,
+                        colorPreset.isImageTheme ? kToolbarHeight + AppSpacing.space2 : AppSpacing.space4,
+                        AppSpacing.space5,
+                        AppSpacing.space12,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // Title input
+                          TextField(
+                            controller: _titleController,
+                            style: theme.textTheme.headlineSmall?.copyWith(
+                              fontWeight: FontWeight.bold,
+                              color: textColor,
+                            ),
+                            decoration: InputDecoration(
+                              hintText: AppStrings.noteTitleHint,
+                              hintStyle: theme.textTheme.headlineSmall?.copyWith(
+                                color: secondaryTextColor.withValues(alpha: 0.7),
+                                fontWeight: FontWeight.bold,
+                              ),
+                              filled: false,
+                              border: InputBorder.none,
+                              enabledBorder: InputBorder.none,
+                              focusedBorder: InputBorder.none,
+                              contentPadding: EdgeInsets.zero,
+                            ),
+                            maxLines: null,
+                            textCapitalization: TextCapitalization.sentences,
                           ),
-                          filled: false,
-                          border: InputBorder.none,
-                          enabledBorder: InputBorder.none,
-                          focusedBorder: InputBorder.none,
-                          contentPadding: EdgeInsets.zero,
-                        ),
-                        maxLines: null,
-                        textCapitalization: TextCapitalization.sentences,
-                      ),
-                      AppSpacing.gapH8,
+                          AppSpacing.gapH8,
 
-                      // Time and character count: October 15 9:24 PM | 8 characters
-                      SizedBox(
-                        width: double.infinity,
-                        child: Row(
-                          children: [
-                            Text(
-                              DateFormatter.formatDetailDateTime(editor.updatedAt),
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: colorScheme.outline,
-                              ),
+                          // Time and character count: October 15 9:24 PM | 8 characters
+                          SizedBox(
+                            width: double.infinity,
+                            child: Row(
+                              children: [
+                                Text(
+                                  DateFormatter.formatDetailDateTime(editor.updatedAt),
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: secondaryTextColor,
+                                  ),
+                                ),
+                                AppSpacing.gapW12,
+                                Container(
+                                  width: 4,
+                                  height: 4,
+                                  decoration: BoxDecoration(
+                                    color: secondaryTextColor,
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                                AppSpacing.gapW12,
+                                Text(
+                                  '${editor.content.length} ${editor.content.length == 1 ? 'character' : 'characters'}',
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: secondaryTextColor,
+                                  ),
+                                ),
+                              ],
                             ),
-
-                            AppSpacing.gapW12,
-                            Container(
-                              width: 4,
-                              height: 4,
-                              decoration: BoxDecoration(
-                                color: colorScheme.outline,
-                                shape: BoxShape.circle,
-                              ),
-                            ),
-                            AppSpacing.gapW12,
-
-                            Text(
-                              '${editor.content.length} ${editor.content.length == 1 ? 'character' : 'characters'}',
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: colorScheme.outline,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      AppSpacing.gapH16,
-
-                      // Content input
-                      TextField(
-                        controller: _contentController,
-                        style: theme.textTheme.bodyLarge?.copyWith(
-                          color: colorScheme.onSurface,
-                          height: 1.5,
-                        ),
-                        decoration: InputDecoration(
-                          hintText: AppStrings.noteContentHint,
-                          hintStyle: theme.textTheme.bodyLarge?.copyWith(
-                            color: colorScheme.outline,
-                            height: 1.5,
                           ),
-                          filled: false,
-                          border: InputBorder.none,
-                          enabledBorder: InputBorder.none,
-                          focusedBorder: InputBorder.none,
-                          contentPadding: EdgeInsets.zero,
-                        ),
-                        maxLines: null,
-                        textCapitalization: TextCapitalization.sentences,
+                          AppSpacing.gapH16,
+
+                          // Content input
+                          TextField(
+                            controller: _contentController,
+                            style: theme.textTheme.bodyLarge?.copyWith(
+                              color: textColor,
+                              height: 1.5,
+                            ),
+                            decoration: InputDecoration(
+                              hintText: AppStrings.noteContentHint,
+                              hintStyle: theme.textTheme.bodyLarge?.copyWith(
+                                color: secondaryTextColor.withValues(alpha: 0.7),
+                                height: 1.5,
+                              ),
+                              filled: false,
+                              border: InputBorder.none,
+                              enabledBorder: InputBorder.none,
+                              focusedBorder: InputBorder.none,
+                              contentPadding: EdgeInsets.zero,
+                            ),
+                            maxLines: null,
+                            textCapitalization: TextCapitalization.sentences,
+                          ),
+                          AppSpacing.gapH48,
+                        ],
                       ),
-                      AppSpacing.gapH48,
-                    ],
+                    ),
                   ),
-                ),
+                ],
               ),
             ),
           );
