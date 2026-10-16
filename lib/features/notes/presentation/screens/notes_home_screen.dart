@@ -9,6 +9,7 @@ import '../../../../core/router/app_routes.dart';
 import '../../../../core/strings/app_strings.dart';
 import '../../../../core/theme/motion_physics.dart';
 import '../../../../core/utils/app_haptics.dart';
+import '../../../../core/widgets/app_more_menu.dart';
 import '../../../../core/widgets/app_segmented_button.dart';
 import '../../../folders/presentation/providers/folders_provider.dart';
 import '../../../settings/presentation/providers/settings_provider.dart';
@@ -26,11 +27,13 @@ class NotesHomeScreen extends StatefulWidget {
 
 class _NotesHomeScreenState extends State<NotesHomeScreen> {
   late final TextEditingController _searchController;
+  late final FocusNode _searchFocusNode;
 
   @override
   void initState() {
     super.initState();
     _searchController = TextEditingController();
+    _searchFocusNode = FocusNode();
     _searchController.addListener(_onSearchChanged);
   }
 
@@ -42,6 +45,7 @@ class _NotesHomeScreenState extends State<NotesHomeScreen> {
   void dispose() {
     _searchController.removeListener(_onSearchChanged);
     _searchController.dispose();
+    _searchFocusNode.dispose();
     super.dispose();
   }
 
@@ -83,14 +87,7 @@ class _NotesHomeScreenState extends State<NotesHomeScreen> {
                   context.push(AppRoutes.folders);
                 },
               ),
-              IconButton(
-                icon: const Icon(Icons.settings_outlined, size: AppDimensions.iconStandard),
-                tooltip: AppStrings.tooltipSettings,
-                onPressed: () {
-                  AppHaptics.selectionClick();
-                  context.push(AppRoutes.settings);
-                },
-              ),
+              const AppMoreMenu(),
               AppSpacing.gapW8,
             ],
             flexibleSpace: FlexibleSpaceBar(
@@ -117,70 +114,75 @@ class _NotesHomeScreenState extends State<NotesHomeScreen> {
                 children: [
                   AppSpacing.gapH8,
 
-                  // Material 3 Search Bar (no borders, compact icon-to-text spacing)
-                  Container(
-                    height: 48.0,
-                    decoration: BoxDecoration(
-                      color: colorScheme.surfaceContainerHigh,
-                      borderRadius: AppRadius.radiusFull,
-                    ),
-                    alignment: Alignment.center,
-                    child: TextField(
-                      controller: _searchController,
-                      onChanged: notesProvider.setSearchQuery,
-                      textAlignVertical: TextAlignVertical.center,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: colorScheme.onSurface,
+                  // Material 3 Search Bar (no borders, pixel-perfect icon-to-text vertical & horizontal alignment)
+                  GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => _searchFocusNode.requestFocus(),
+                    child: Container(
+                      height: 48.0,
+                      decoration: BoxDecoration(
+                        color: colorScheme.surfaceContainerHigh,
+                        borderRadius: AppRadius.radiusFull,
                       ),
-                      decoration: InputDecoration(
-                        hintText: AppStrings.searchHint,
-                        hintStyle: theme.textTheme.bodyMedium?.copyWith(
-                          color: colorScheme.outline,
-                        ),
-                        prefixIcon: Padding(
-                          padding: const EdgeInsets.only(left: 14.0, right: 8.0),
-                          child: Icon(
+                      padding: const EdgeInsets.only(left: 16.0, right: 8.0),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          Icon(
                             Icons.search_rounded,
-                            size: AppDimensions.iconStandard,
+                            size: 22.0,
                             color: colorScheme.onSurfaceVariant,
                           ),
-                        ),
-                        prefixIconConstraints: const BoxConstraints(
-                          minWidth: 42,
-                          minHeight: 48,
-                        ),
-                        suffixIcon: _searchController.text.isNotEmpty
-                            ? IconButton(
-                                icon: const Icon(Icons.close_rounded, size: AppDimensions.iconSmall),
-                                tooltip: AppStrings.actionClear,
-                                padding: EdgeInsets.zero,
-                                constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-                                onPressed: () {
-                                  AppHaptics.selectionClick();
-                                  _searchController.clear();
-                                  notesProvider.setSearchQuery('');
-                                },
-                              )
-                            : null,
-                        suffixIconConstraints: const BoxConstraints(
-                          minWidth: 40,
-                          minHeight: 48,
-                        ),
-                        border: InputBorder.none,
-                        enabledBorder: InputBorder.none,
-                        focusedBorder: InputBorder.none,
-                        errorBorder: InputBorder.none,
-                        disabledBorder: InputBorder.none,
-                        filled: false,
-                        isDense: true,
-                        contentPadding: const EdgeInsets.symmetric(vertical: 12.0),
+                          const SizedBox(width: 12.0),
+                          Expanded(
+                            child: TextField(
+                              focusNode: _searchFocusNode,
+                              controller: _searchController,
+                              onChanged: notesProvider.setSearchQuery,
+                              textInputAction: TextInputAction.search,
+                              maxLines: 1,
+                              textAlignVertical: TextAlignVertical.center,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: colorScheme.onSurface,
+                              ),
+                              decoration: InputDecoration(
+                                hintText: AppStrings.searchHint,
+                                hintStyle: theme.textTheme.bodyMedium?.copyWith(
+                                  color: colorScheme.outline,
+                                ),
+                                isDense: true,
+                                isCollapsed: true,
+                                border: InputBorder.none,
+                                enabledBorder: InputBorder.none,
+                                focusedBorder: InputBorder.none,
+                                errorBorder: InputBorder.none,
+                                disabledBorder: InputBorder.none,
+                                contentPadding: EdgeInsets.zero,
+                              ),
+                            ),
+                          ),
+                          if (_searchController.text.isNotEmpty)
+                            IconButton(
+                              icon: const Icon(Icons.close_rounded, size: AppDimensions.iconSmall),
+                              tooltip: AppStrings.actionClear,
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                              onPressed: () {
+                                AppHaptics.selectionClick();
+                                _searchController.clear();
+                                notesProvider.setSearchQuery('');
+                              },
+                            )
+                          else
+                            const SizedBox(width: 8.0),
+                        ],
                       ),
                     ),
                   ),
 
                   // M3 Themed Filter Segmented Button (exact same style as Settings page)
                   if (folders.isNotEmpty) ...[
-                    AppSpacing.gapH8,
+                    AppSpacing.gapH16,
                     AppSegmentedButton<String?>(
                       height: 40.0,
                       isScrollable: true,
@@ -210,7 +212,7 @@ class _NotesHomeScreenState extends State<NotesHomeScreen> {
 
                   // Tags horizontal filter list
                   if (notesProvider.allTags.isNotEmpty) ...[
-                    AppSpacing.gapH8,
+                    AppSpacing.gapH12,
                     NoteFilterChips(
                       tags: notesProvider.allTags,
                       selectedTag: notesProvider.selectedTag,
@@ -221,7 +223,7 @@ class _NotesHomeScreenState extends State<NotesHomeScreen> {
                     ),
                   ],
 
-                  AppSpacing.gapH8,
+                  AppSpacing.gapH16,
                 ],
               ),
             ),

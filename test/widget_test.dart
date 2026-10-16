@@ -667,6 +667,29 @@ void main() {
       await tester.tap(workSegment);
       await tester.pumpAndSettle();
       expect(notesProvider.selectedFolderId, isNull);
+
+      // Verify search bar and spacing with segmented buttons
+      final searchIconFinder = find.byIcon(Icons.search_rounded);
+      final searchTextFieldFinder = find.byType(TextField);
+      expect(searchIconFinder, findsOneWidget);
+      expect(searchTextFieldFinder, findsOneWidget);
+
+      final searchBarFinder = find.ancestor(
+        of: searchIconFinder,
+        matching: find.byType(Container),
+      ).first;
+      final searchBarRect = tester.getRect(searchBarFinder);
+      final segmentedButtonRect = tester.getRect(find.byType(AppSegmentedButton<String?>));
+
+      // Spacing between search bar and segmented button is exactly AppSpacing.space4 (16.0)
+      expect(segmentedButtonRect.top - searchBarRect.bottom, equals(AppSpacing.space4));
+
+      // Verify 3-dot context menu (AppMoreMenu) in Notes page has Archive and Settings
+      expect(find.byType(AppMoreMenu), findsOneWidget);
+      await tester.tap(find.byType(AppMoreMenu));
+      await tester.pumpAndSettle();
+      expect(find.text(AppStrings.titleArchive), findsOneWidget);
+      expect(find.text(AppStrings.titleSettings), findsOneWidget);
     });
   });
 
