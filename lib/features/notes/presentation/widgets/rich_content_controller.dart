@@ -65,10 +65,11 @@ class RichContentController extends TextEditingController {
       // Strip links: [label](url) -> label
       stripped = stripped.replaceAllMapped(RegExp(r'\[(.*?)\]\(.*?\)'), (m) => m.group(1) ?? '');
 
-      // Strip inline formatting (multiple passes to handle nested formatting e.g. **<u>text</u>**)
-      for (int i = 0; i < 3; i++) {
+      // Strip inline formatting (multiple passes to handle nested formatting e.g. **_<u>text</u>_**)
+      for (int i = 0; i < 4; i++) {
         stripped = stripped
             .replaceAllMapped(RegExp(r'\*\*(.*?)\*\*'), (m) => m.group(1) ?? '')
+            .replaceAllMapped(RegExp(r'_(.*?)_'), (m) => m.group(1) ?? '')
             .replaceAllMapped(RegExp(r'(?<!\*)\*(?!\*)(.*?)(?<!\*)\*(?!\*)'), (m) => m.group(1) ?? '')
             .replaceAllMapped(RegExp(r'<u>(.*?)</u>', caseSensitive: false), (m) => m.group(1) ?? '')
             .replaceAllMapped(RegExp(r'~~(.*?)~~'), (m) => m.group(1) ?? '')
@@ -155,45 +156,22 @@ class RichContentController extends TextEditingController {
   bool get isNumberedList => RegExp(r'^\d+\.\s').hasMatch(currentLine);
   bool get isChecklist => currentLine.startsWith('- [ ] ') || currentLine.startsWith('- [x] ');
 
-  bool get isBold => _isSurroundedBy('**', '**');
-  bool get isItalic => _isSurroundedBy('*', '*');
-  bool get isUnderline => _isSurroundedBy('<u>', '</u>');
-  bool get isStrikethrough => _isSurroundedBy('~~', '~~');
-  bool get isHighlight => _isSurroundedBy('==', '==');
-
-  bool _isSurroundedBy(String open, String close) {
-    if (selection.isValid && !selection.isCollapsed) {
-      final sel = selectedText;
-      if (sel.startsWith(open) && sel.endsWith(close) && sel.length >= open.length + close.length) {
-        return true;
-      }
-    }
-    final line = currentLine;
-    final curText = text;
-    final pos = selection.isValid ? selection.baseOffset.clamp(0, curText.length) : 0;
-    int lineStart = curText.lastIndexOf('\n', pos > 0 ? pos - 1 : 0);
-    lineStart = lineStart == -1 ? 0 : lineStart + 1;
-    final offsetInLine = pos - lineStart;
-
-    final pattern = RegExp('${RegExp.escape(open)}(.+?)${RegExp.escape(close)}');
-    for (final match in pattern.allMatches(line)) {
-      if (offsetInLine >= match.start && offsetInLine <= match.end) {
-        return true;
-      }
-    }
-    return false;
-  }
+  bool get isBold => hasInlineStyle('bold');
+  bool get isItalic => hasInlineStyle('italic');
+  bool get isUnderline => hasInlineStyle('underline');
+  bool get isStrikethrough => hasInlineStyle('strikethrough');
+  bool get isHighlight => hasInlineStyle('highlight');
 
   void toggleHeading(int level) {
     final prefix = level == 1 ? '# ' : level == 2 ? '## ' : '### ';
     toggleLinePrefix(prefix);
   }
 
-  void toggleBold() => toggleWrap('**', '**');
-  void toggleItalic() => toggleWrap('*', '*');
-  void toggleUnderline() => toggleWrap('<u>', '</u>');
-  void toggleStrikethrough() => toggleWrap('~~', '~~');
-  void toggleHighlight() => toggleWrap('==', '==');
+  void toggleBold() => toggleInlineStyle('bold');
+  void toggleItalic() => toggleInlineStyle('italic');
+  void toggleUnderline() => toggleInlineStyle('underline');
+  void toggleStrikethrough() => toggleInlineStyle('strikethrough');
+  void toggleHighlight() => toggleInlineStyle('highlight');
   void toggleQuote() => toggleLinePrefix('> ');
   void toggleBulletList() => toggleLinePrefix('- ');
   void toggleNumberedList() => toggleLinePrefix('1. ');
@@ -330,53 +308,247 @@ class RichContentController extends TextEditingController {
     return null;
   }
 
-  void toggleWrap(String open, String close) {
+  static const List<(String, String)> _knownDelimiters = [
+    ('**', '**'),
+    ('<u>', '</u>'),
+    ('~~', '~~'),
+    ('==', '=='),
+    ('_', '_'),
+    ('*', '*'),
+  ];
+
+  (int start, int end) _findTargetSpan() {
     final curText = text;
     final sel = selection;
+    if (!sel.isValid) return (0, 0);
 
-    if (!sel.isValid || sel.isCollapsed) {
-      final pos = sel.isValid ? sel.baseOffset.clamp(0, curText.length) : curText.length;
-      final newFullText = curText.substring(0, pos) + open + close + curText.substring(pos);
+    int start = sel.start.clamp(0, curText.length);
+    int end = sel.end.clamp(0, curText.length);
+
+    // If selection is collapsed, expand to the current word boundary
+    if (start == end) {
+      int s = start;
+      while (s > 0 && _isWordChar(curText[s - 1])) {
+        s--;
+      }
+      int e = end;
+      while (e < curText.length && _isWordChar(curText[e])) {
+        e++;
+      }
+      start = s;
+      end = e;
+    } else {
+      // Trim whitespace from user selection boundaries
+      while (start < end && curText[start] == ' ') {
+        start++;
+      }
+      while (end > start && curText[end - 1] == ' ') {
+        end--;
+      }
+    }
+
+    // Expand outwards across matching delimiters
+    bool expanded = true;
+    while (expanded) {
+      expanded = false;
+      for (final (openD, closeD) in _knownDelimiters) {
+        final oLen = openD.length;
+        final cLen = closeD.length;
+        if (start >= oLen && end + cLen <= curText.length) {
+          final prefix = curText.substring(start - oLen, start);
+          final suffix = curText.substring(end, end + cLen);
+          if (prefix.toLowerCase() == openD.toLowerCase() && suffix.toLowerCase() == closeD.toLowerCase()) {
+            // For single asterisk, ensure it is not part of **
+            if (openD == '*') {
+              if ((start >= 2 && curText[start - 2] == '*') || (end + 1 < curText.length && curText[end + 1] == '*')) {
+                continue;
+              }
+            }
+            start -= oLen;
+            end += cLen;
+            expanded = true;
+            break;
+          }
+        }
+      }
+    }
+
+    return (start, end);
+  }
+
+  static bool _isWordChar(String char) {
+    if (char.isEmpty) return false;
+    final code = char.codeUnitAt(0);
+    return (code >= 48 && code <= 57) ||
+           (code >= 65 && code <= 90) ||
+           (code >= 97 && code <= 122) ||
+           code > 127;
+  }
+
+  static (String cleanText, Set<String> styles) decomposeFormattedSpan(String rawSpan) {
+    String clean = rawSpan;
+    final Set<String> styles = {};
+    bool changed = true;
+
+    while (changed) {
+      changed = false;
+      // Bold (**)
+      if (clean.length >= 4 && clean.startsWith('**') && clean.endsWith('**')) {
+        clean = clean.substring(2, clean.length - 2);
+        styles.add('bold');
+        changed = true;
+        continue;
+      }
+      // Italic (_)
+      if (clean.length >= 2 && clean.startsWith('_') && clean.endsWith('_')) {
+        clean = clean.substring(1, clean.length - 1);
+        styles.add('italic');
+        changed = true;
+        continue;
+      }
+      // Italic (*)
+      if (clean.length >= 2 &&
+          clean.startsWith('*') &&
+          clean.endsWith('*') &&
+          !clean.startsWith('**') &&
+          !clean.endsWith('**')) {
+        clean = clean.substring(1, clean.length - 1);
+        styles.add('italic');
+        changed = true;
+        continue;
+      }
+      // Underline (<u>...</u>)
+      if (clean.length >= 7 &&
+          clean.toLowerCase().startsWith('<u>') &&
+          clean.toLowerCase().endsWith('</u>')) {
+        clean = clean.substring(3, clean.length - 4);
+        styles.add('underline');
+        changed = true;
+        continue;
+      }
+      // Strikethrough (~~...~~)
+      if (clean.length >= 4 && clean.startsWith('~~') && clean.endsWith('~~')) {
+        clean = clean.substring(2, clean.length - 2);
+        styles.add('strikethrough');
+        changed = true;
+        continue;
+      }
+      // Highlight (==...==)
+      if (clean.length >= 4 && clean.startsWith('==') && clean.endsWith('==')) {
+        clean = clean.substring(2, clean.length - 2);
+        styles.add('highlight');
+        changed = true;
+        continue;
+      }
+    }
+
+    return (clean, styles);
+  }
+
+  static String composeFormattedSpan(String cleanText, Set<String> styles) {
+    if (styles.isEmpty) return cleanText;
+    String res = cleanText;
+    if (styles.contains('italic')) {
+      res = '_${res}_';
+    }
+    if (styles.contains('bold')) {
+      res = '**$res**';
+    }
+    if (styles.contains('underline')) {
+      res = '<u>$res</u>';
+    }
+    if (styles.contains('strikethrough')) {
+      res = '~~$res~~';
+    }
+    if (styles.contains('highlight')) {
+      res = '==$res==';
+    }
+    return res;
+  }
+
+  bool hasInlineStyle(String styleName) {
+    final (start, end) = _findTargetSpan();
+    if (start >= end) return false;
+    final spanText = text.substring(start, end);
+    final (_, styles) = decomposeFormattedSpan(spanText);
+    return styles.contains(styleName);
+  }
+
+  void toggleInlineStyle(String styleName) {
+    final curText = text;
+    final (start, end) = _findTargetSpan();
+
+    if (start >= end) {
+      final String delim;
+      final String closeDelim;
+      switch (styleName) {
+        case 'bold':
+          delim = '**';
+          closeDelim = '**';
+          break;
+        case 'italic':
+          delim = '_';
+          closeDelim = '_';
+          break;
+        case 'underline':
+          delim = '<u>';
+          closeDelim = '</u>';
+          break;
+        case 'strikethrough':
+          delim = '~~';
+          closeDelim = '~~';
+          break;
+        case 'highlight':
+          delim = '==';
+          closeDelim = '==';
+          break;
+        default:
+          delim = '';
+          closeDelim = '';
+      }
+      final pos = selection.isValid ? selection.baseOffset.clamp(0, curText.length) : curText.length;
+      final newFullText = curText.substring(0, pos) + delim + closeDelim + curText.substring(pos);
       _recordSnapshot();
       value = TextEditingValue(
         text: newFullText,
-        selection: TextSelection.collapsed(offset: pos + open.length),
+        selection: TextSelection.collapsed(offset: pos + delim.length),
       );
       return;
     }
 
-    final start = sel.start.clamp(0, curText.length);
-    final end = sel.end.clamp(0, curText.length);
-    final selected = curText.substring(start, end);
+    final spanText = curText.substring(start, end);
+    final (cleanText, styles) = decomposeFormattedSpan(spanText);
 
-    if (selected.startsWith(open) && selected.endsWith(close) && selected.length >= open.length + close.length) {
-      // Unwrap selection
-      final unwrapped = selected.substring(open.length, selected.length - close.length);
-      final newFullText = curText.substring(0, start) + unwrapped + curText.substring(end);
-      _recordSnapshot();
-      value = TextEditingValue(
-        text: newFullText,
-        selection: TextSelection(baseOffset: start, extentOffset: start + unwrapped.length),
-      );
-    } else if (start >= open.length && end + close.length <= curText.length &&
-        curText.substring(start - open.length, start) == open &&
-        curText.substring(end, end + close.length) == close) {
-      // Unwrap from boundaries
-      final newFullText = curText.substring(0, start - open.length) + selected + curText.substring(end + close.length);
-      _recordSnapshot();
-      value = TextEditingValue(
-        text: newFullText,
-        selection: TextSelection(baseOffset: start - open.length, extentOffset: start - open.length + selected.length),
-      );
+    if (styles.contains(styleName)) {
+      styles.remove(styleName);
     } else {
-      // Wrap selection
-      final wrapped = '$open$selected$close';
-      final newFullText = curText.substring(0, start) + wrapped + curText.substring(end);
-      _recordSnapshot();
-      value = TextEditingValue(
-        text: newFullText,
-        selection: TextSelection(baseOffset: start, extentOffset: start + wrapped.length),
-      );
+      styles.add(styleName);
+    }
+
+    final newFormattedSpan = composeFormattedSpan(cleanText, styles);
+    final newFullText = curText.substring(0, start) + newFormattedSpan + curText.substring(end);
+
+    _recordSnapshot();
+    value = TextEditingValue(
+      text: newFullText,
+      selection: TextSelection(
+        baseOffset: start,
+        extentOffset: start + newFormattedSpan.length,
+      ),
+    );
+  }
+
+  void toggleWrap(String open, String close) {
+    if (open == '**') {
+      toggleBold();
+    } else if (open == '*' || open == '_') {
+      toggleItalic();
+    } else if (open.toLowerCase() == '<u>') {
+      toggleUnderline();
+    } else if (open == '~~') {
+      toggleStrikethrough();
+    } else if (open == '==') {
+      toggleHighlight();
     }
   }
 
@@ -687,13 +859,14 @@ class RichContentController extends TextEditingController {
   }
 
   static final RegExp _inlinePattern = RegExp(
-    r'(\*\*(.+?)\*\*)|'             // 1, 2: Bold
-    r'(\*(.+?)\*)|'                 // 3, 4: Italic
-    r'(<u>(.+?)</u>)|'              // 5, 6: Underline
-    r'(~~(.+?)~~)|'                 // 7, 8: Strikethrough
-    r'(==(.+?)==)|'                 // 9, 10: Highlight
-    r'(!\[(.*?)\]\((.*?)\))|'       // 11, 12, 13: Image
-    r'(\[(.*?)\]\((.*?)\))',        // 14, 15, 16: Link
+    r'(?<bold>\*\*(?<boldContent>.+?)\*\*)|'
+    r'(?<italicStar>\*(?<italicStarContent>.+?)\*)|'
+    r'(?<italicUnder>_(?<italicUnderContent>.+?)_)|'
+    r'(?<underline><u>(?<underlineContent>.+?)</u>)|'
+    r'(?<strike>~~(?<strikeContent>.+?)~~)|'
+    r'(?<highlight>==(?<highlightContent>.+?)==)|'
+    r'(?<image>!\[(?<imageAlt>.*?)\]\((?<imageUrl>.*?)\))|'
+    r'(?<link>\[(?<linkLabel>.*?)\]\((?<linkUrl>.*?)\))',
   );
 
   List<TextSpan> _parseInlineSpans(String line, TextStyle lineStyle, ColorScheme colorScheme) {
@@ -710,33 +883,48 @@ class RichContentController extends TextEditingController {
         ));
       }
 
-      if (match.group(1) != null) {
+      final bold = match.namedGroup('bold');
+      final italicStar = match.namedGroup('italicStar');
+      final italicUnder = match.namedGroup('italicUnder');
+      final underline = match.namedGroup('underline');
+      final strike = match.namedGroup('strike');
+      final highlight = match.namedGroup('highlight');
+      final image = match.namedGroup('image');
+      final link = match.namedGroup('link');
+
+      if (bold != null) {
         // Bold: hide ** delimiters, render styled content
-        final content = match.group(2)!;
+        final content = match.namedGroup('boldContent')!;
         spans.add(const TextSpan(text: '**', style: _hiddenSyntaxStyle));
         spans.addAll(_parseInlineSpans(content, lineStyle.copyWith(fontWeight: FontWeight.bold), colorScheme));
         spans.add(const TextSpan(text: '**', style: _hiddenSyntaxStyle));
-      } else if (match.group(3) != null) {
-        // Italic: hide * delimiters, render styled content
-        final content = match.group(4)!;
+      } else if (italicStar != null) {
+        // Italic (*): hide * delimiters, render styled content
+        final content = match.namedGroup('italicStarContent')!;
         spans.add(const TextSpan(text: '*', style: _hiddenSyntaxStyle));
         spans.addAll(_parseInlineSpans(content, lineStyle.copyWith(fontStyle: FontStyle.italic), colorScheme));
         spans.add(const TextSpan(text: '*', style: _hiddenSyntaxStyle));
-      } else if (match.group(5) != null) {
+      } else if (italicUnder != null) {
+        // Italic (_): hide _ delimiters, render styled content
+        final content = match.namedGroup('italicUnderContent')!;
+        spans.add(const TextSpan(text: '_', style: _hiddenSyntaxStyle));
+        spans.addAll(_parseInlineSpans(content, lineStyle.copyWith(fontStyle: FontStyle.italic), colorScheme));
+        spans.add(const TextSpan(text: '_', style: _hiddenSyntaxStyle));
+      } else if (underline != null) {
         // Underline: hide <u> and </u>, render styled content
-        final content = match.group(6)!;
+        final content = match.namedGroup('underlineContent')!;
         spans.add(const TextSpan(text: '<u>', style: _hiddenSyntaxStyle));
         spans.addAll(_parseInlineSpans(content, lineStyle.copyWith(decoration: TextDecoration.underline), colorScheme));
         spans.add(const TextSpan(text: '</u>', style: _hiddenSyntaxStyle));
-      } else if (match.group(7) != null) {
+      } else if (strike != null) {
         // Strikethrough: hide ~~, render styled content
-        final content = match.group(8)!;
+        final content = match.namedGroup('strikeContent')!;
         spans.add(const TextSpan(text: '~~', style: _hiddenSyntaxStyle));
         spans.addAll(_parseInlineSpans(content, lineStyle.copyWith(decoration: TextDecoration.lineThrough), colorScheme));
         spans.add(const TextSpan(text: '~~', style: _hiddenSyntaxStyle));
-      } else if (match.group(9) != null) {
+      } else if (highlight != null) {
         // Highlight: hide ==, render highlighted content
-        final content = match.group(10)!;
+        final content = match.namedGroup('highlightContent')!;
         spans.add(const TextSpan(text: '==', style: _hiddenSyntaxStyle));
         spans.addAll(_parseInlineSpans(
           content,
@@ -744,10 +932,10 @@ class RichContentController extends TextEditingController {
           colorScheme,
         ));
         spans.add(const TextSpan(text: '==', style: _hiddenSyntaxStyle));
-      } else if (match.group(11) != null) {
+      } else if (image != null) {
         // Image: ![alt](url) -> hide ![ and ](url), render alt text
-        final alt = match.group(12) ?? '';
-        final url = match.group(13) ?? '';
+        final alt = match.namedGroup('imageAlt') ?? '';
+        final url = match.namedGroup('imageUrl') ?? '';
         spans.add(const TextSpan(text: '![', style: _hiddenSyntaxStyle));
         spans.add(TextSpan(
           text: alt,
@@ -758,10 +946,10 @@ class RichContentController extends TextEditingController {
           ),
         ));
         spans.add(TextSpan(text: ']($url)', style: _hiddenSyntaxStyle));
-      } else if (match.group(14) != null) {
+      } else if (link != null) {
         // Link: [label](url) -> hide [ and ](url), render label with link style
-        final label = match.group(15) ?? '';
-        final url = match.group(16) ?? '';
+        final label = match.namedGroup('linkLabel') ?? '';
+        final url = match.namedGroup('linkUrl') ?? '';
         spans.add(const TextSpan(text: '[', style: _hiddenSyntaxStyle));
         spans.add(TextSpan(
           text: label,

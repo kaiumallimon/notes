@@ -1720,7 +1720,7 @@ void main() {
       // Italic
       controller.selection = const TextSelection(baseOffset: 0, extentOffset: 5); // 'Hello'
       controller.toggleItalic();
-      expect(controller.text, '*Hello* World');
+      expect(controller.text, '_Hello_ World');
       expect(controller.isItalic, isTrue);
       controller.toggleItalic();
       expect(controller.text, 'Hello World');
@@ -1748,6 +1748,49 @@ void main() {
       expect(controller.isHighlight, isTrue);
       controller.toggleHighlight();
       expect(controller.text, 'Hello World');
+    });
+
+    test('Bold and Italic are independent and composable without collision or clobbering', () {
+      final controller = RichContentController(text: 'Hello World');
+      controller.selection = const TextSelection(baseOffset: 6, extentOffset: 11); // 'World'
+
+      // 1. Bold only
+      controller.toggleBold();
+      expect(controller.text, 'Hello **World**');
+      expect(controller.isBold, isTrue);
+      expect(controller.isItalic, isFalse, reason: 'Bolding should never activate Italic');
+
+      // 2. Add Italic to Bold -> should compose to **_World_**
+      controller.toggleItalic();
+      expect(controller.text, 'Hello **_World_**');
+      expect(controller.isBold, isTrue);
+      expect(controller.isItalic, isTrue);
+
+      // 3. Remove Bold -> should leave _World_
+      controller.toggleBold();
+      expect(controller.text, 'Hello _World_');
+      expect(controller.isBold, isFalse);
+      expect(controller.isItalic, isTrue);
+
+      // 4. Remove Italic -> should leave clean text
+      controller.toggleItalic();
+      expect(controller.text, 'Hello World');
+      expect(controller.isBold, isFalse);
+      expect(controller.isItalic, isFalse);
+
+      // 5. Reverse order: Italic then Bold
+      controller.toggleItalic();
+      expect(controller.text, 'Hello _World_');
+      expect(controller.isItalic, isTrue);
+      expect(controller.isBold, isFalse);
+
+      controller.toggleBold();
+      expect(controller.text, 'Hello **_World_**');
+      expect(controller.isBold, isTrue);
+      expect(controller.isItalic, isTrue);
+
+      // 6. Character count does not count delimiters
+      expect(RichContentController.getVisibleCharacterCount(controller.text), 11);
     });
 
     test('Inserts links and images properly formatted', () {
