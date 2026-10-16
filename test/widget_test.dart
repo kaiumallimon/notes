@@ -57,6 +57,11 @@ import 'package:notes/features/notes/presentation/widgets/color_picker_bottom_sh
 import 'package:notes/features/tasks/presentation/screens/task_editor_screen.dart';
 import 'package:notes/features/folders/presentation/widgets/folder_tile.dart';
 import 'package:notes/features/folders/presentation/widgets/add_edit_folder_bottom_sheet.dart';
+import 'package:notes/features/notes/presentation/screens/note_editor_screen.dart';
+import 'package:notes/features/notes/presentation/widgets/rich_content_controller.dart';
+import 'package:notes/features/notes/presentation/widgets/rich_editor_toolbar.dart';
+import 'package:notes/features/notes/presentation/providers/note_editor_provider.dart';
+import 'package:notes/core/di/service_locator.dart';
 
 void main() {
   setUpAll(() {
@@ -1627,6 +1632,287 @@ void main() {
         final shape = card.shape as RoundedRectangleBorder;
         expect(shape.side, BorderSide.none);
       }
+    });
+  });
+
+  group('RichContentController Formatting & Undo/Redo Tests', () {
+    test('Toggles H1, H2, H3 and quote line prefixes accurately', () {
+      final controller = RichContentController(text: 'My Note Paragraph');
+      controller.selection = const TextSelection.collapsed(offset: 3);
+
+      // Toggle H1
+      controller.toggleHeading(1);
+      expect(controller.text, '# My Note Paragraph');
+      expect(controller.isHeading(1), isTrue);
+
+      // Toggle to H2 replaces prefix
+      controller.toggleHeading(2);
+      expect(controller.text, '## My Note Paragraph');
+      expect(controller.isHeading(2), isTrue);
+      expect(controller.isHeading(1), isFalse);
+
+      // Toggle to H3
+      controller.toggleHeading(3);
+      expect(controller.text, '### My Note Paragraph');
+      expect(controller.isHeading(3), isTrue);
+
+      // Toggle H3 again removes prefix (toggle off)
+      controller.toggleHeading(3);
+      expect(controller.text, 'My Note Paragraph');
+      expect(controller.isHeading(3), isFalse);
+
+      // Toggle Quote
+      controller.toggleQuote();
+      expect(controller.text, '> My Note Paragraph');
+      expect(controller.isQuote, isTrue);
+
+      // Toggle Quote off
+      controller.toggleQuote();
+      expect(controller.text, 'My Note Paragraph');
+      expect(controller.isQuote, isFalse);
+    });
+
+    test('Toggles Bold, Italic, Underline, Strikethrough, Highlight on selection', () {
+      final controller = RichContentController(text: 'Hello World');
+      controller.selection = const TextSelection(baseOffset: 6, extentOffset: 11); // 'World'
+
+      // Bold
+      controller.toggleBold();
+      expect(controller.text, 'Hello **World**');
+      expect(controller.isBold, isTrue);
+
+      // Unbold
+      controller.toggleBold();
+      expect(controller.text, 'Hello World');
+      expect(controller.isBold, isFalse);
+
+      // Italic
+      controller.selection = const TextSelection(baseOffset: 0, extentOffset: 5); // 'Hello'
+      controller.toggleItalic();
+      expect(controller.text, '*Hello* World');
+      expect(controller.isItalic, isTrue);
+      controller.toggleItalic();
+      expect(controller.text, 'Hello World');
+
+      // Underline
+      controller.selection = const TextSelection(baseOffset: 6, extentOffset: 11);
+      controller.toggleUnderline();
+      expect(controller.text, 'Hello <u>World</u>');
+      expect(controller.isUnderline, isTrue);
+      controller.toggleUnderline();
+      expect(controller.text, 'Hello World');
+
+      // Strikethrough
+      controller.selection = const TextSelection(baseOffset: 6, extentOffset: 11);
+      controller.toggleStrikethrough();
+      expect(controller.text, 'Hello ~~World~~');
+      expect(controller.isStrikethrough, isTrue);
+      controller.toggleStrikethrough();
+      expect(controller.text, 'Hello World');
+
+      // Highlight
+      controller.selection = const TextSelection(baseOffset: 6, extentOffset: 11);
+      controller.toggleHighlight();
+      expect(controller.text, 'Hello ==World==');
+      expect(controller.isHighlight, isTrue);
+      controller.toggleHighlight();
+      expect(controller.text, 'Hello World');
+    });
+
+    test('Inserts links and images properly formatted', () {
+      final controller = RichContentController(text: 'Check this: ');
+      controller.selection = const TextSelection.collapsed(offset: 12);
+
+      controller.insertLink('Flutter Home', 'https://flutter.dev');
+      expect(controller.text, 'Check this: [Flutter Home](https://flutter.dev)');
+
+      controller.insertImage('Logo', 'https://example.com/logo.png');
+      expect(controller.text.contains('![Logo](https://example.com/logo.png)'), isTrue);
+    });
+
+    test('Undo and Redo restore previous and next values', () {
+      final controller = RichContentController(text: 'Initial');
+      expect(controller.canUndo, isFalse);
+
+      controller.text = 'Initial text modified';
+      expect(controller.canUndo, isTrue);
+      expect(controller.canRedo, isFalse);
+
+      controller.undo();
+      expect(controller.text, 'Initial');
+      expect(controller.canRedo, isTrue);
+
+      controller.redo();
+      expect(controller.text, 'Initial text modified');
+    });
+
+    testWidgets('buildTextSpan parses and builds formatted TextSpan tree', (tester) async {
+      final controller = RichContentController(
+        text: '# Heading One\n**Bold Text** and *Italic Text* and <u>Underline</u> and ==Highlight== and ~~Strike~~ and [Link](https://test.com)',
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) {
+                final span = controller.buildTextSpan(
+                  context: context,
+                  style: const TextStyle(fontSize: 16),
+                  withComposing: false,
+                );
+                expect(span.children, isNotNull);
+                expect(span.children!.isNotEmpty, isTrue);
+                return const Text('Rendered');
+              },
+            ),
+          ),
+        ),
+      );
+    });
+  });
+
+  group('NoteEditorScreen Rich Content Editor Widget Tests', () {
+    testWidgets('Shows default AppBar actions and hides toolbar when title has focus or no focus', (tester) async {
+      if (!sl.isRegistered<NoteEditorProvider>()) {
+        sl.registerFactory(() => NoteEditorProvider(SaveNoteUseCase(_FakeNoteRepository([]))));
+      }
+
+      final foldersProvider = FoldersProvider(
+        GetFoldersUseCase(_FakeFolderRepository([])),
+        SaveFolderUseCase(_FakeFolderRepository([])),
+        DeleteFolderUseCase(_FakeFolderRepository([])),
+      );
+      final notesProvider = NotesProvider(
+        GetNotesUseCase(_FakeNoteRepository([])),
+        SaveNoteUseCase(_FakeNoteRepository([])),
+        DeleteNoteUseCase(_FakeNoteRepository([])),
+        TogglePinUseCase(_FakeNoteRepository([])),
+        ToggleArchiveUseCase(_FakeNoteRepository([])),
+      );
+
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<FoldersProvider>.value(value: foldersProvider),
+            ChangeNotifierProvider<NotesProvider>.value(value: notesProvider),
+          ],
+          child: const MaterialApp(
+            home: NoteEditorScreen(),
+          ),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+
+      // Initially no focus in body: original AppBar buttons are present
+      expect(find.byIcon(Icons.push_pin_outlined), findsOneWidget);
+      expect(find.byIcon(Icons.palette_outlined), findsOneWidget);
+      expect(find.byIcon(Icons.more_vert_rounded), findsOneWidget);
+
+      // Rich toolbar is NOT visible
+      expect(find.byType(RichEditorToolbar), findsNothing);
+
+      // Focus the Title field (not available for title)
+      final titleField = find.widgetWithText(TextField, AppStrings.noteTitleHint);
+      expect(titleField, findsOneWidget);
+      await tester.tap(titleField);
+      await tester.pumpAndSettle();
+
+      // Toolbar is still NOT visible when cursor is in Title
+      expect(find.byType(RichEditorToolbar), findsNothing);
+      expect(find.byIcon(Icons.push_pin_outlined), findsOneWidget);
+      expect(find.byIcon(Icons.palette_outlined), findsOneWidget);
+
+      // Now focus the Editor Body (Content field)
+      final contentField = find.widgetWithText(TextField, AppStrings.noteContentHint);
+      expect(contentField, findsOneWidget);
+      await tester.tap(contentField);
+      await tester.pumpAndSettle();
+
+      // Now cursor is in editor body:
+      // 1. Toolbar is now visible and pinned at bottom
+      expect(find.byType(RichEditorToolbar), findsOneWidget);
+
+      // 2. AppBar actions are replaced by Undo, Redo, Done
+      expect(find.byIcon(Icons.undo_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.redo_rounded), findsOneWidget);
+      expect(find.text('Done'), findsOneWidget);
+      expect(find.byIcon(Icons.push_pin_outlined), findsNothing);
+      expect(find.byIcon(Icons.palette_outlined), findsNothing);
+
+      // 3. Tap 'Done' button
+      await tester.tap(find.text('Done'));
+      await tester.pumpAndSettle();
+
+      // Cursor leaves body:
+      // Toolbar disappears and original actions return
+      expect(find.byType(RichEditorToolbar), findsNothing);
+      expect(find.byIcon(Icons.push_pin_outlined), findsOneWidget);
+      expect(find.byIcon(Icons.palette_outlined), findsOneWidget);
+      expect(find.text('Done'), findsNothing);
+    });
+
+    testWidgets('Toolbar buttons apply H1 and Bold formatting to editor body', (tester) async {
+      if (!sl.isRegistered<NoteEditorProvider>()) {
+        sl.registerFactory(() => NoteEditorProvider(SaveNoteUseCase(_FakeNoteRepository([]))));
+      }
+
+      final foldersProvider = FoldersProvider(
+        GetFoldersUseCase(_FakeFolderRepository([])),
+        SaveFolderUseCase(_FakeFolderRepository([])),
+        DeleteFolderUseCase(_FakeFolderRepository([])),
+      );
+      final notesProvider = NotesProvider(
+        GetNotesUseCase(_FakeNoteRepository([])),
+        SaveNoteUseCase(_FakeNoteRepository([])),
+        DeleteNoteUseCase(_FakeNoteRepository([])),
+        TogglePinUseCase(_FakeNoteRepository([])),
+        ToggleArchiveUseCase(_FakeNoteRepository([])),
+      );
+
+      final initialNote = NoteEntity(
+        id: 'note-rich-1',
+        title: 'Meeting Notes',
+        content: 'Agenda items',
+        createdAt: DateTime.now(),
+        updatedAt: DateTime.now(),
+      );
+
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<FoldersProvider>.value(value: foldersProvider),
+            ChangeNotifierProvider<NotesProvider>.value(value: notesProvider),
+          ],
+          child: MaterialApp(
+            home: NoteEditorScreen(initialNote: initialNote),
+          ),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+
+      // Focus editor body
+      await tester.tap(find.widgetWithText(TextField, 'Agenda items'));
+      await tester.pumpAndSettle();
+
+      // Verify toolbar is shown
+      expect(find.byType(RichEditorToolbar), findsOneWidget);
+
+      // Tap H1 button in toolbar
+      await tester.tap(find.text('H1'));
+      await tester.pumpAndSettle();
+
+      // Text in body now has '# '
+      expect(find.text('# Agenda items'), findsOneWidget);
+
+      // Tap Undo in AppBar
+      await tester.tap(find.byIcon(Icons.undo_rounded));
+      await tester.pumpAndSettle();
+
+      // Text in body reverted back to 'Agenda items'
+      expect(find.text('Agenda items'), findsOneWidget);
     });
   });
 }

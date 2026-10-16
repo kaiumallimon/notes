@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_radius.dart';
 import '../../../../core/constants/app_spacing.dart';
@@ -10,12 +11,14 @@ import '../../../../core/strings/app_strings.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/app_haptics.dart';
 import '../../../../core/utils/date_formatter.dart';
+import '../../../folders/presentation/providers/folders_provider.dart';
 import '../../domain/entities/note_entity.dart';
 import '../providers/note_editor_provider.dart';
 import '../providers/notes_provider.dart';
 import '../widgets/color_picker_bottom_sheet.dart';
 import '../widgets/confirmation_dialog.dart';
-import '../../../folders/presentation/providers/folders_provider.dart';
+import '../widgets/rich_content_controller.dart';
+import '../widgets/rich_editor_toolbar.dart';
 
 class NoteEditorScreen extends StatefulWidget {
   final NoteEntity? initialNote;
@@ -29,20 +32,33 @@ class NoteEditorScreen extends StatefulWidget {
 class _NoteEditorScreenState extends State<NoteEditorScreen> {
   late final NoteEditorProvider _editorProvider;
   late final TextEditingController _titleController;
-  late final TextEditingController _contentController;
+  late final RichContentController _contentController;
+  late final FocusNode _titleFocusNode;
+  late final FocusNode _contentFocusNode;
+  TextAlign _contentAlignment = TextAlign.left;
 
   @override
   void initState() {
     super.initState();
     _editorProvider = sl<NoteEditorProvider>()..init(widget.initialNote);
     _titleController = TextEditingController(text: _editorProvider.title);
-    _contentController = TextEditingController(text: _editorProvider.content);
+    _contentController = RichContentController(text: _editorProvider.content);
+    _titleFocusNode = FocusNode();
+    _contentFocusNode = FocusNode();
 
     _titleController.addListener(() {
       _editorProvider.setTitle(_titleController.text);
     });
     _contentController.addListener(() {
       _editorProvider.setContent(_contentController.text);
+      if (mounted) setState(() {});
+    });
+
+    _titleFocusNode.addListener(() {
+      if (mounted) setState(() {});
+    });
+    _contentFocusNode.addListener(() {
+      if (mounted) setState(() {});
     });
   }
 
@@ -50,6 +66,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   void dispose() {
     _titleController.dispose();
     _contentController.dispose();
+    _titleFocusNode.dispose();
+    _contentFocusNode.dispose();
     _editorProvider.dispose();
     super.dispose();
   }
@@ -100,8 +118,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
               AppSpacing.gapH12,
               Text(
                 AppStrings.titleFolders,
-                style: Theme.of(sheetContext).textTheme.titleMedium
-                    ?.copyWith(fontWeight: FontWeight.bold),
+                style: Theme.of(sheetContext).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
               ),
               AppSpacing.gapH8,
               ListTile(
@@ -133,6 +150,116 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     );
   }
 
+  Future<void> _showLinkDialog(BuildContext context) async {
+    final selectedText = _contentController.selectedText;
+    final textController = TextEditingController(text: selectedText);
+    final urlController = TextEditingController(text: 'https://');
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Insert Link'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: textController,
+              autofocus: selectedText.isEmpty,
+              decoration: const InputDecoration(
+                labelText: 'Display Text',
+                hintText: 'e.g. Google Search',
+              ),
+            ),
+            AppSpacing.gapH12,
+            TextField(
+              controller: urlController,
+              autofocus: selectedText.isNotEmpty,
+              keyboardType: TextInputType.url,
+              decoration: const InputDecoration(
+                labelText: 'URL',
+                hintText: 'https://...',
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text(AppStrings.actionCancel),
+          ),
+          FilledButton(
+            onPressed: () {
+              final label = textController.text.trim().isEmpty ? urlController.text.trim() : textController.text.trim();
+              final url = urlController.text.trim();
+              if (url.isNotEmpty) {
+                _contentController.insertLink(label, url);
+                setState(() {});
+              }
+              Navigator.pop(ctx);
+            },
+            child: const Text('Insert'),
+          ),
+        ],
+      ),
+    );
+    textController.dispose();
+    urlController.dispose();
+  }
+
+  Future<void> _showImageDialog(BuildContext context) async {
+    final altController = TextEditingController();
+    final urlController = TextEditingController(text: 'https://');
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Insert Image'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: altController,
+              decoration: const InputDecoration(
+                labelText: 'Description (Alt Text)',
+                hintText: 'e.g. Vacation Photo',
+              ),
+            ),
+            AppSpacing.gapH12,
+            TextField(
+              controller: urlController,
+              autofocus: true,
+              keyboardType: TextInputType.url,
+              decoration: const InputDecoration(
+                labelText: 'Image URL',
+                hintText: 'https://...',
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text(AppStrings.actionCancel),
+          ),
+          FilledButton(
+            onPressed: () {
+              final alt = altController.text.trim().isEmpty ? 'image' : altController.text.trim();
+              final url = urlController.text.trim();
+              if (url.isNotEmpty) {
+                _contentController.insertImage(alt, url);
+                setState(() {});
+              }
+              Navigator.pop(ctx);
+            },
+            child: const Text('Insert'),
+          ),
+        ],
+      ),
+    );
+    altController.dispose();
+    urlController.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider.value(
@@ -143,19 +270,16 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           final colorScheme = theme.colorScheme;
           final brightness = theme.brightness;
 
-          final colorPreset = AppColors
-              .noteColorPresets[editor.colorIndex.clamp(0, AppColors.noteColorPresets.length - 1)];
-          final backgroundColor = colorPreset.id == 0
-              ? colorScheme.surface
-              : colorPreset.resolve(brightness);
+          final colorPreset = AppColors.noteColorPresets[editor.colorIndex.clamp(0, AppColors.noteColorPresets.length - 1)];
+          final backgroundColor = colorPreset.id == 0 ? colorScheme.surface : colorPreset.resolve(brightness);
           final textColor = colorPreset.resolveTextColor(theme);
           final secondaryTextColor = colorPreset.resolveSecondaryTextColor(theme);
           final isDarkBackground = colorPreset.isImageTheme
               ? (colorPreset.overrideBrightness == Brightness.dark)
               : (brightness == Brightness.dark);
-          final systemOverlayStyle = isDarkBackground
-              ? SystemUiOverlayStyle.light
-              : SystemUiOverlayStyle.dark;
+          final systemOverlayStyle = isDarkBackground ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark;
+
+          final isBodyFocused = _contentFocusNode.hasFocus;
 
           return PopScope(
             canPop: false,
@@ -181,152 +305,197 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                   onPressed: _handleSaveAndExit,
                 ),
                 actions: [
-                  IconButton(
-                    icon: Icon(
-                      editor.isPinned ? Icons.push_pin_rounded : Icons.push_pin_outlined,
-                      size: AppDimensions.iconStandard,
-                      color: editor.isPinned
-                          ? (colorPreset.isImageTheme ? textColor : colorScheme.primary)
-                          : (colorPreset.isImageTheme ? secondaryTextColor : colorScheme.onSurfaceVariant),
-                    ),
-                    tooltip: AppStrings.tooltipPin,
-                    onPressed: () {
-                      AppHaptics.lightImpact();
-                      editor.togglePin();
-                    },
-                  ),
-                  IconButton(
-                    icon: Icon(
-                      Icons.palette_outlined,
-                      size: AppDimensions.iconStandard,
-                      color: textColor,
-                    ),
-                    tooltip: AppStrings.tooltipColorPicker,
-                    onPressed: () {
-                      AppHaptics.selectionClick();
-                      ColorPickerBottomSheet.show(
-                        context: context,
-                        selectedColorIndex: editor.colorIndex,
-                        onColorSelected: editor.setColorIndex,
-                      );
-                    },
-                  ),
-                  PopupMenuButton<String>(
-                    icon: Icon(
-                      Icons.more_vert_rounded,
-                      size: AppDimensions.iconStandard,
-                      color: textColor,
-                    ),
-                    tooltip: AppStrings.tooltipMore,
-                    shape: const RoundedRectangleBorder(borderRadius: AppRadius.radiusMd),
-                    clipBehavior: Clip.antiAlias,
-                    menuPadding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(
-                      minWidth: AppDimensions.popupMenuMinWidth,
-                    ),
-                    color: colorScheme.surfaceContainerHigh,
-                    elevation: 2,
-                    onSelected: (value) {
-                      AppHaptics.selectionClick();
-                      switch (value) {
-                        case 'folder':
-                          _showFolderPicker(context, editor);
-                          break;
-                        case 'archive':
-                          editor.toggleArchive();
-                          break;
-                        case 'delete':
-                          _handleDelete();
-                          break;
-                      }
-                    },
-                    itemBuilder: (context) {
-                      String folderLabel = AppStrings.titleFolders;
-                      if (editor.folderId != null) {
-                        final foldersProvider = context.read<FoldersProvider>();
-                        try {
-                          final f = foldersProvider.folders.firstWhere(
-                            (x) => x.id == editor.folderId,
-                          );
-                          folderLabel = '${AppStrings.titleFolders}: ${f.name}';
-                        } catch (_) {}
-                      }
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 200),
+                    child: isBodyFocused
+                        ? Row(
+                            key: const ValueKey('body_focused_actions'),
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                icon: const Icon(Icons.undo_rounded),
+                                tooltip: 'Undo',
+                                color: textColor,
+                                onPressed: _contentController.canUndo
+                                    ? () {
+                                        AppHaptics.lightImpact();
+                                        _contentController.undo();
+                                        setState(() {});
+                                      }
+                                    : null,
+                              ),
+                              IconButton(
+                                icon: const Icon(Icons.redo_rounded),
+                                tooltip: 'Redo',
+                                color: textColor,
+                                onPressed: _contentController.canRedo
+                                    ? () {
+                                        AppHaptics.lightImpact();
+                                        _contentController.redo();
+                                        setState(() {});
+                                      }
+                                    : null,
+                              ),
+                              TextButton.icon(
+                                icon: const Icon(Icons.check_rounded, size: 18),
+                                label: const Text('Done'),
+                                style: TextButton.styleFrom(
+                                  foregroundColor: colorPreset.isImageTheme ? textColor : colorScheme.primary,
+                                  textStyle: const TextStyle(fontWeight: FontWeight.bold),
+                                ),
+                                onPressed: () {
+                                  AppHaptics.lightImpact();
+                                  _contentFocusNode.unfocus();
+                                },
+                              ),
+                              AppSpacing.gapW8,
+                            ],
+                          )
+                        : Row(
+                            key: const ValueKey('default_note_actions'),
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                icon: Icon(
+                                  editor.isPinned ? Icons.push_pin_rounded : Icons.push_pin_outlined,
+                                  size: AppDimensions.iconStandard,
+                                  color: editor.isPinned
+                                      ? (colorPreset.isImageTheme ? textColor : colorScheme.primary)
+                                      : (colorPreset.isImageTheme ? secondaryTextColor : colorScheme.onSurfaceVariant),
+                                ),
+                                tooltip: AppStrings.tooltipPin,
+                                onPressed: () {
+                                  AppHaptics.lightImpact();
+                                  editor.togglePin();
+                                },
+                              ),
+                              IconButton(
+                                icon: Icon(
+                                  Icons.palette_outlined,
+                                  size: AppDimensions.iconStandard,
+                                  color: textColor,
+                                ),
+                                tooltip: AppStrings.tooltipColorPicker,
+                                onPressed: () {
+                                  AppHaptics.selectionClick();
+                                  ColorPickerBottomSheet.show(
+                                    context: context,
+                                    selectedColorIndex: editor.colorIndex,
+                                    onColorSelected: editor.setColorIndex,
+                                  );
+                                },
+                              ),
+                              PopupMenuButton<String>(
+                                icon: Icon(
+                                  Icons.more_vert_rounded,
+                                  size: AppDimensions.iconStandard,
+                                  color: textColor,
+                                ),
+                                tooltip: AppStrings.tooltipMore,
+                                shape: const RoundedRectangleBorder(borderRadius: AppRadius.radiusMd),
+                                clipBehavior: Clip.antiAlias,
+                                menuPadding: EdgeInsets.zero,
+                                constraints: const BoxConstraints(
+                                  minWidth: AppDimensions.popupMenuMinWidth,
+                                ),
+                                color: colorScheme.surfaceContainerHigh,
+                                elevation: 2,
+                                onSelected: (value) {
+                                  AppHaptics.selectionClick();
+                                  switch (value) {
+                                    case 'folder':
+                                      _showFolderPicker(context, editor);
+                                      break;
+                                    case 'archive':
+                                      editor.toggleArchive();
+                                      break;
+                                    case 'delete':
+                                      _handleDelete();
+                                      break;
+                                  }
+                                },
+                                itemBuilder: (context) {
+                                  String folderLabel = AppStrings.titleFolders;
+                                  if (editor.folderId != null) {
+                                    final foldersProvider = context.read<FoldersProvider>();
+                                    try {
+                                      final f = foldersProvider.folders.firstWhere(
+                                        (x) => x.id == editor.folderId,
+                                      );
+                                      folderLabel = '${AppStrings.titleFolders}: ${f.name}';
+                                    } catch (_) {}
+                                  }
 
-                      return [
-                        PopupMenuItem<String>(
-                          value: 'folder',
-                          child: Row(
-                            children: [
-                              Icon(
-                                Icons.folder_outlined,
-                                size: AppDimensions.iconSmall,
-                                color: editor.folderId != null
-                                    ? colorScheme.primary
-                                    : colorScheme.onSurfaceVariant,
+                                  return [
+                                    PopupMenuItem<String>(
+                                      value: 'folder',
+                                      child: Row(
+                                        children: [
+                                          Icon(
+                                            Icons.folder_outlined,
+                                            size: AppDimensions.iconSmall,
+                                            color: editor.folderId != null ? colorScheme.primary : colorScheme.onSurfaceVariant,
+                                          ),
+                                          AppSpacing.gapW12,
+                                          Expanded(
+                                            child: Text(
+                                              folderLabel,
+                                              style: theme.textTheme.bodyMedium?.copyWith(
+                                                color: colorScheme.onSurface,
+                                              ),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    PopupMenuItem<String>(
+                                      value: 'archive',
+                                      child: Row(
+                                        children: [
+                                          Icon(
+                                            editor.isArchived ? Icons.unarchive_outlined : Icons.archive_outlined,
+                                            size: AppDimensions.iconSmall,
+                                            color: editor.isArchived ? colorScheme.primary : colorScheme.onSurfaceVariant,
+                                          ),
+                                          AppSpacing.gapW12,
+                                          Text(
+                                            editor.isArchived ? AppStrings.actionUnarchive : AppStrings.actionArchive,
+                                            style: theme.textTheme.bodyMedium?.copyWith(
+                                              color: colorScheme.onSurface,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    if (!editor.isNew)
+                                      PopupMenuItem<String>(
+                                        value: 'delete',
+                                        child: Row(
+                                          children: [
+                                            Icon(
+                                              Icons.delete_outline_rounded,
+                                              size: AppDimensions.iconSmall,
+                                              color: colorScheme.error,
+                                            ),
+                                            AppSpacing.gapW12,
+                                            Text(
+                                              AppStrings.actionDelete,
+                                              style: theme.textTheme.bodyMedium?.copyWith(
+                                                color: colorScheme.error,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                  ];
+                                },
                               ),
-                              AppSpacing.gapW12,
-                              Expanded(
-                                child: Text(
-                                  folderLabel,
-                                  style: theme.textTheme.bodyMedium?.copyWith(
-                                    color: colorScheme.onSurface,
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
+                              AppSpacing.gapW8,
                             ],
                           ),
-                        ),
-                        PopupMenuItem<String>(
-                          value: 'archive',
-                          child: Row(
-                            children: [
-                              Icon(
-                                editor.isArchived
-                                    ? Icons.unarchive_outlined
-                                    : Icons.archive_outlined,
-                                size: AppDimensions.iconSmall,
-                                color: editor.isArchived
-                                    ? colorScheme.primary
-                                    : colorScheme.onSurfaceVariant,
-                              ),
-                              AppSpacing.gapW12,
-                              Text(
-                                editor.isArchived
-                                    ? AppStrings.actionUnarchive
-                                    : AppStrings.actionArchive,
-                                style: theme.textTheme.bodyMedium?.copyWith(
-                                  color: colorScheme.onSurface,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        if (!editor.isNew)
-                          PopupMenuItem<String>(
-                            value: 'delete',
-                            child: Row(
-                              children: [
-                                Icon(
-                                  Icons.delete_outline_rounded,
-                                  size: AppDimensions.iconSmall,
-                                  color: colorScheme.error,
-                                ),
-                                AppSpacing.gapW12,
-                                Text(
-                                  AppStrings.actionDelete,
-                                  style: theme.textTheme.bodyMedium?.copyWith(
-                                    color: colorScheme.error,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                      ];
-                    },
                   ),
-                  AppSpacing.gapW8,
                 ],
               ),
               body: Stack(
@@ -346,97 +515,120 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                     ),
                   ],
                   SafeArea(
-                    child: SingleChildScrollView(
-                      padding: EdgeInsets.fromLTRB(
-                        AppSpacing.space5,
-                        colorPreset.isImageTheme ? kToolbarHeight + AppSpacing.space2 : AppSpacing.space4,
-                        AppSpacing.space5,
-                        AppSpacing.space12,
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // Title input
-                          TextField(
-                            controller: _titleController,
-                            style: theme.textTheme.headlineSmall?.copyWith(
-                              fontWeight: FontWeight.bold,
-                              color: textColor,
+                    child: Column(
+                      children: [
+                        Expanded(
+                          child: SingleChildScrollView(
+                            padding: EdgeInsets.fromLTRB(
+                              AppSpacing.space5,
+                              colorPreset.isImageTheme ? kToolbarHeight + AppSpacing.space2 : AppSpacing.space4,
+                              AppSpacing.space5,
+                              AppSpacing.space8,
                             ),
-                            decoration: InputDecoration(
-                              hintText: AppStrings.noteTitleHint,
-                              hintStyle: theme.textTheme.headlineSmall?.copyWith(
-                                color: secondaryTextColor.withValues(alpha: 0.7),
-                                fontWeight: FontWeight.bold,
-                              ),
-                              filled: false,
-                              border: InputBorder.none,
-                              enabledBorder: InputBorder.none,
-                              focusedBorder: InputBorder.none,
-                              contentPadding: EdgeInsets.zero,
-                            ),
-                            maxLines: null,
-                            textCapitalization: TextCapitalization.sentences,
-                          ),
-                          AppSpacing.gapH8,
-
-                          // Time and character count: October 15 9:24 PM | 8 characters
-                          SizedBox(
-                            width: double.infinity,
-                            child: Row(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
-                                  DateFormatter.formatDetailDateTime(editor.updatedAt),
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    color: secondaryTextColor,
+                                // Title input (plain text - rich formatting not available for title)
+                                TextField(
+                                  controller: _titleController,
+                                  focusNode: _titleFocusNode,
+                                  style: theme.textTheme.headlineSmall?.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                    color: textColor,
+                                  ),
+                                  decoration: InputDecoration(
+                                    hintText: AppStrings.noteTitleHint,
+                                    hintStyle: theme.textTheme.headlineSmall?.copyWith(
+                                      color: secondaryTextColor.withValues(alpha: 0.7),
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                    filled: false,
+                                    border: InputBorder.none,
+                                    enabledBorder: InputBorder.none,
+                                    focusedBorder: InputBorder.none,
+                                    contentPadding: EdgeInsets.zero,
+                                  ),
+                                  maxLines: null,
+                                  textCapitalization: TextCapitalization.sentences,
+                                ),
+                                AppSpacing.gapH8,
+
+                                // Time and character count: October 15 9:24 PM | 8 characters
+                                SizedBox(
+                                  width: double.infinity,
+                                  child: Row(
+                                    children: [
+                                      Text(
+                                        DateFormatter.formatDetailDateTime(editor.updatedAt),
+                                        style: theme.textTheme.bodySmall?.copyWith(
+                                          color: secondaryTextColor,
+                                        ),
+                                      ),
+                                      AppSpacing.gapW12,
+                                      Container(
+                                        width: 4,
+                                        height: 4,
+                                        decoration: BoxDecoration(
+                                          color: secondaryTextColor,
+                                          shape: BoxShape.circle,
+                                        ),
+                                      ),
+                                      AppSpacing.gapW12,
+                                      Text(
+                                        '${editor.content.length} ${editor.content.length == 1 ? 'character' : 'characters'}',
+                                        style: theme.textTheme.bodySmall?.copyWith(
+                                          color: secondaryTextColor,
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
-                                AppSpacing.gapW12,
-                                Container(
-                                  width: 4,
-                                  height: 4,
-                                  decoration: BoxDecoration(
-                                    color: secondaryTextColor,
-                                    shape: BoxShape.circle,
+                                AppSpacing.gapH16,
+
+                                // Rich Content input
+                                TextField(
+                                  controller: _contentController,
+                                  focusNode: _contentFocusNode,
+                                  textAlign: _contentAlignment,
+                                  style: theme.textTheme.bodyLarge?.copyWith(
+                                    color: textColor,
+                                    height: 1.5,
                                   ),
-                                ),
-                                AppSpacing.gapW12,
-                                Text(
-                                  '${editor.content.length} ${editor.content.length == 1 ? 'character' : 'characters'}',
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    color: secondaryTextColor,
+                                  decoration: InputDecoration(
+                                    hintText: AppStrings.noteContentHint,
+                                    hintStyle: theme.textTheme.bodyLarge?.copyWith(
+                                      color: secondaryTextColor.withValues(alpha: 0.7),
+                                      height: 1.5,
+                                    ),
+                                    filled: false,
+                                    border: InputBorder.none,
+                                    enabledBorder: InputBorder.none,
+                                    focusedBorder: InputBorder.none,
+                                    contentPadding: EdgeInsets.zero,
                                   ),
+                                  maxLines: null,
+                                  textCapitalization: TextCapitalization.sentences,
                                 ),
+                                AppSpacing.gapH48,
                               ],
                             ),
                           ),
-                          AppSpacing.gapH16,
-
-                          // Content input
-                          TextField(
+                        ),
+                        // Rich Editor Toolbar pinned at bottom above keyboard when cursor is in editor body
+                        if (isBodyFocused)
+                          RichEditorToolbar(
                             controller: _contentController,
-                            style: theme.textTheme.bodyLarge?.copyWith(
-                              color: textColor,
-                              height: 1.5,
-                            ),
-                            decoration: InputDecoration(
-                              hintText: AppStrings.noteContentHint,
-                              hintStyle: theme.textTheme.bodyLarge?.copyWith(
-                                color: secondaryTextColor.withValues(alpha: 0.7),
-                                height: 1.5,
-                              ),
-                              filled: false,
-                              border: InputBorder.none,
-                              enabledBorder: InputBorder.none,
-                              focusedBorder: InputBorder.none,
-                              contentPadding: EdgeInsets.zero,
-                            ),
-                            maxLines: null,
-                            textCapitalization: TextCapitalization.sentences,
+                            currentAlignment: _contentAlignment,
+                            onAlignmentChanged: (align) {
+                              setState(() {
+                                _contentAlignment = align;
+                              });
+                            },
+                            onInsertLink: () => _showLinkDialog(context),
+                            onInsertImage: () => _showImageDialog(context),
+                            isImageTheme: colorPreset.isImageTheme,
                           ),
-                          AppSpacing.gapH48,
-                        ],
-                      ),
+                      ],
                     ),
                   ),
                 ],
