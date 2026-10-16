@@ -50,9 +50,14 @@ class TaskTile extends StatelessWidget {
           InkWell(
             onTap: onTap ?? onToggleDone,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16.0, 14.0, 8.0, 14.0),
+              padding: EdgeInsets.fromLTRB(
+                16.0,
+                task.hasSubtasks ? 12.0 : 8.0,
+                8.0,
+                task.hasSubtasks ? 10.0 : 8.0,
+              ),
               child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   // Animated Circular Checkbox
                   GestureDetector(
@@ -66,7 +71,7 @@ class TaskTile extends StatelessWidget {
                       curve: AppMotion.emphasized,
                       width: 22.0,
                       height: 22.0,
-                      margin: const EdgeInsets.only(top: 2, right: 12.0),
+                      margin: const EdgeInsets.only(right: 12.0),
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         color: isDone ? colorScheme.primary : Colors.transparent,
@@ -89,6 +94,8 @@ class TaskTile extends StatelessWidget {
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      mainAxisSize: MainAxisSize.min,
                       children: [
                         AnimatedDefaultTextStyle(
                           duration: AppMotion.shortTransition,
