@@ -5,7 +5,6 @@ import 'package:provider/provider.dart';
 import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/strings/app_strings.dart';
-import '../../../../core/theme/motion_physics.dart';
 import '../../../../core/utils/app_haptics.dart';
 import '../../../../core/widgets/app_snack_bar.dart';
 import '../../../notes/presentation/widgets/confirmation_dialog.dart';
@@ -74,7 +73,7 @@ class ArchivedTasksScreen extends StatelessWidget {
               subtitle: AppStrings.emptyArchivedTasksSubtitle,
             )
           : CustomScrollView(
-              physics: const SmoothMaterialScrollPhysics(),
+              physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
               slivers: [
                 const SliverToBoxAdapter(child: AppSpacing.gapH8),
                 SliverPadding(

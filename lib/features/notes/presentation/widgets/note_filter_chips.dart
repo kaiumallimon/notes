@@ -26,6 +26,7 @@ class NoteFilterChips extends StatelessWidget {
     return SizedBox(
       height: AppDimensions.standardChipHeight + AppSpacing.space2,
       child: ListView.separated(
+        physics: const BouncingScrollPhysics(),
         scrollDirection: Axis.horizontal,
         padding: AppSpacing.paddingScreenHorizontal,
         itemCount: tags.length + 1,

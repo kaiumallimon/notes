@@ -3,7 +3,6 @@ import '../constants/app_dimensions.dart';
 import '../constants/app_motion.dart';
 import '../constants/app_radius.dart';
 import '../constants/app_spacing.dart';
-import '../theme/motion_physics.dart';
 
 /// A Material 3 segmented button control following stock Android M3 physics:
 /// - Zero borders
@@ -214,7 +213,7 @@ class AppSegmentedButton<T> extends StatelessWidget {
           if (isScrollable && contentWidth > totalWidth) {
             return SingleChildScrollView(
               scrollDirection: Axis.horizontal,
-              physics: const SmoothMaterialScrollPhysics(),
+              physics: const BouncingScrollPhysics(),
               child: content,
             );
           }

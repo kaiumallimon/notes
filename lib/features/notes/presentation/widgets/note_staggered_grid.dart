@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import '../../../../core/constants/app_breakpoints.dart';
 import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/strings/app_strings.dart';
-import '../../../../core/theme/motion_physics.dart';
 import '../../domain/entities/note_entity.dart';
 import 'note_card.dart';
 
@@ -196,7 +195,7 @@ class NoteStaggeredGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return CustomScrollView(
-      physics: const SmoothMaterialScrollPhysics(),
+      physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
       slivers: buildSlivers(
         context: context,
         pinnedNotes: pinnedNotes,

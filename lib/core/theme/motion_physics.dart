@@ -1,4 +1,14 @@
 import 'package:flutter/material.dart';
+ 
+/// App-wide scroll behavior applying bouncing scroll physics across all platforms.
+class AppScrollBehavior extends MaterialScrollBehavior {
+  const AppScrollBehavior();
+
+  @override
+  ScrollPhysics getScrollPhysics(BuildContext context) {
+    return const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics());
+  }
+}
 
 /// Material 3 physics and smooth scroll behaviors.
 ///

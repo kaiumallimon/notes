@@ -7,7 +7,6 @@ import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/di/service_locator.dart';
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/strings/app_strings.dart';
-import '../../../../core/theme/motion_physics.dart';
 import '../../../../core/utils/app_haptics.dart';
 import '../../../settings/presentation/providers/settings_provider.dart';
 import '../providers/search_provider.dart';
@@ -115,7 +114,7 @@ class _SearchScreenState extends State<SearchScreen> {
               padding: AppSpacing.paddingScreenHorizontal,
               child: isGridView
                   ? GridView.builder(
-                      physics: const SmoothMaterialScrollPhysics(),
+                      physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
                       padding: const EdgeInsets.symmetric(vertical: AppSpacing.space4),
                       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                         crossAxisCount: 2,
@@ -138,7 +137,7 @@ class _SearchScreenState extends State<SearchScreen> {
                       },
                     )
                   : ListView.separated(
-                      physics: const SmoothMaterialScrollPhysics(),
+                      physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
                       padding: const EdgeInsets.symmetric(vertical: AppSpacing.space4),
                       itemCount: provider.results.length,
                       separatorBuilder: (context, index) => AppSpacing.gapH12,

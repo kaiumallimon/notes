@@ -5,7 +5,6 @@ import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_radius.dart';
 import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/strings/app_strings.dart';
-import '../../../../core/theme/motion_physics.dart';
 import '../../../../core/utils/app_haptics.dart';
 import '../../domain/entities/task_entity.dart';
 import '../providers/tasks_provider.dart';
@@ -179,7 +178,7 @@ class _AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
       child: SafeArea(
         top: false,
         child: SingleChildScrollView(
-          physics: const SmoothMaterialScrollPhysics(),
+          physics: const BouncingScrollPhysics(),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,

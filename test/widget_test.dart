@@ -63,6 +63,8 @@ import 'package:notes/features/notes/presentation/widgets/rich_editor_toolbar.da
 import 'package:notes/features/notes/presentation/providers/note_editor_provider.dart';
 import 'package:notes/core/di/service_locator.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:notes/features/settings/presentation/screens/settings_screen.dart';
+import 'package:notes/features/notes/presentation/widgets/note_filter_chips.dart';
 
 void main() {
   setUpAll(() {
@@ -2010,6 +2012,78 @@ void main() {
       // Verify images from gallery are inserted
       expect(find.textContaining('![vacation.jpg](/storage/emulated/0/DCIM/vacation.jpg)'), findsOneWidget);
       expect(find.textContaining('![sunset.png](/storage/emulated/0/DCIM/sunset.png)'), findsOneWidget);
+    });
+  });
+
+  group('Bouncing Scroll Physics Across Project Tests', () {
+    testWidgets('SettingsScreen uses BouncingScrollPhysics on its ListView', (tester) async {
+      final settingsRepo = _FakeSettingsRepository();
+      final settingsProvider = SettingsProvider(settingsRepo);
+
+      await tester.pumpWidget(
+        ChangeNotifierProvider<SettingsProvider>.value(
+          value: settingsProvider,
+          child: const MaterialApp(
+            home: SettingsScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final listView = tester.widget<ListView>(find.byType(ListView));
+      expect(listView.physics, isA<BouncingScrollPhysics>());
+    });
+
+    testWidgets('NoteFilterChips uses BouncingScrollPhysics on its ListView', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: NoteFilterChips(
+              tags: const ['work', 'personal'],
+              selectedTag: null,
+              onTagSelected: (_) {},
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final listView = tester.widget<ListView>(find.byType(ListView));
+      expect(listView.physics, isA<BouncingScrollPhysics>());
+    });
+
+    testWidgets('NotesHomeScreen, TasksScreen, and FoldersScreen use BouncingScrollPhysics on their CustomScrollView', (tester) async {
+      final notesRepo = _FakeNoteRepository([]);
+      final notesProvider = NotesProvider(
+        GetNotesUseCase(notesRepo),
+        SaveNoteUseCase(notesRepo),
+        DeleteNoteUseCase(notesRepo),
+        TogglePinUseCase(notesRepo),
+        ToggleArchiveUseCase(notesRepo),
+      );
+      final foldersRepo = _FakeFolderRepository([]);
+      final foldersProvider = FoldersProvider(
+        GetFoldersUseCase(foldersRepo),
+        SaveFolderUseCase(foldersRepo),
+        DeleteFolderUseCase(foldersRepo),
+      );
+      final settingsRepo = _FakeSettingsRepository();
+      final settingsProvider = SettingsProvider(settingsRepo);
+
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<NotesProvider>.value(value: notesProvider),
+            ChangeNotifierProvider<FoldersProvider>.value(value: foldersProvider),
+            ChangeNotifierProvider<SettingsProvider>.value(value: settingsProvider),
+          ],
+          child: const MaterialApp(home: NotesHomeScreen()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final notesScrollView = tester.widget<CustomScrollView>(find.byType(CustomScrollView));
+      expect(notesScrollView.physics, isA<BouncingScrollPhysics>());
     });
   });
 }

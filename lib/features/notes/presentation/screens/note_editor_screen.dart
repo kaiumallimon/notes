@@ -490,6 +490,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                       children: [
                         Expanded(
                           child: SingleChildScrollView(
+                            physics: const BouncingScrollPhysics(),
                             padding: EdgeInsets.fromLTRB(
                               AppSpacing.space5,
                               colorPreset.isImageTheme ? kToolbarHeight + AppSpacing.space2 : AppSpacing.space4,

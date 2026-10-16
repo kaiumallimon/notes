@@ -6,7 +6,6 @@ import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/strings/app_strings.dart';
-import '../../../../core/theme/motion_physics.dart';
 import '../../../../core/utils/app_haptics.dart';
 import '../../../../core/widgets/app_more_menu.dart';
 import '../../../../core/widgets/app_snack_bar.dart';
@@ -64,7 +63,7 @@ class TasksScreen extends StatelessWidget {
 
     return Scaffold(
       body: CustomScrollView(
-        physics: const SmoothMaterialScrollPhysics(),
+        physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
         slivers: [
           // 1. Material 3 SliverAppBar with Large Collapsible Title matching NotesHomeScreen
           SliverAppBar(

@@ -300,6 +300,7 @@ class _TaskEditorScreenState extends State<TaskEditorScreen> {
         ),
         body: SafeArea(
           child: SingleChildScrollView(
+            physics: const BouncingScrollPhysics(),
             padding: AppSpacing.paddingEditor,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

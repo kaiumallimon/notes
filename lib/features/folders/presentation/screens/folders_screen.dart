@@ -6,7 +6,6 @@ import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_radius.dart';
 import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/strings/app_strings.dart';
-import '../../../../core/theme/motion_physics.dart';
 import '../../../../core/utils/app_haptics.dart';
 import '../../../../core/widgets/app_snack_bar.dart';
 import '../../../notes/presentation/providers/notes_provider.dart';
@@ -146,7 +145,7 @@ class _FoldersScreenState extends State<FoldersScreen> {
         child: const Icon(Icons.create_new_folder_outlined, size: AppDimensions.iconStandard),
       ),
       body: CustomScrollView(
-        physics: const SmoothMaterialScrollPhysics(),
+        physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
         slivers: [
           // 1. Material 3 Search Bar (similar to Notes page)
           SliverToBoxAdapter(

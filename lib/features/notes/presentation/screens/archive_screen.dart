@@ -5,7 +5,6 @@ import 'package:provider/provider.dart';
 import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/strings/app_strings.dart';
-import '../../../../core/theme/motion_physics.dart';
 import '../../../../core/utils/app_haptics.dart';
 import '../../../settings/presentation/providers/settings_provider.dart';
 import '../providers/notes_provider.dart';
@@ -34,7 +33,7 @@ class ArchiveScreen extends StatelessWidget {
               subtitle: AppStrings.emptyArchiveSubtitle,
             )
           : CustomScrollView(
-              physics: const SmoothMaterialScrollPhysics(),
+              physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
               slivers: [
                 const SliverToBoxAdapter(
                   child: AppSpacing.gapH8,

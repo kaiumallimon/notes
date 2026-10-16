@@ -24,6 +24,7 @@ class SettingsScreen extends StatelessWidget {
         title: const Text(AppStrings.titleSettings),
       ),
       body: ListView(
+        physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
         padding: AppSpacing.paddingScreen,
         children: [
           // Section: Appearance
