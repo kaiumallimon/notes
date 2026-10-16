@@ -52,7 +52,9 @@ import 'package:notes/features/tasks/presentation/screens/tasks_screen.dart';
 import 'package:notes/features/tasks/presentation/widgets/add_task_bottom_sheet.dart';
 import 'package:notes/features/tasks/presentation/widgets/task_tile.dart';
 import 'package:notes/core/theme/app_colors.dart';
+import 'package:notes/core/widgets/app_snack_bar.dart';
 import 'package:notes/features/notes/presentation/widgets/color_picker_bottom_sheet.dart';
+import 'package:notes/features/tasks/presentation/screens/task_editor_screen.dart';
 
 void main() {
   setUpAll(() {
@@ -1323,6 +1325,169 @@ void main() {
       // Verify title color matches preset textColor (white)
       final titleText = tester.widget<Text>(find.text('Starry Night'));
       expect(titleText.style?.color, Colors.white);
+    });
+  });
+
+  group('Top-Anchored Material 3 AppSnackBar Tests', () {
+    testWidgets('AppSnackBar renders at top of screen and auto-dismisses after 3 seconds', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light(),
+          home: Scaffold(
+            body: Builder(
+              builder: (context) {
+                return ElevatedButton(
+                  onPressed: () {
+                    AppSnackBar.show(
+                      context,
+                      message: 'Top notification message',
+                      actionLabel: 'Undo',
+                      onAction: () {},
+                    );
+                  },
+                  child: const Text('Show SnackBar'),
+                );
+              },
+            ),
+          ),
+        ),
+      );
+
+      // Tap to show snackbar
+      await tester.tap(find.text('Show SnackBar'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      // Verify snackbar is rendered
+      expect(find.text('Top notification message'), findsOneWidget);
+      expect(find.text('Undo'), findsOneWidget);
+
+      // Verify top positioning: Y position is near top of screen
+      final snackbarTopLeft = tester.getTopLeft(find.text('Top notification message'));
+      expect(snackbarTopLeft.dy, lessThan(100.0));
+
+      // Wait for 3 seconds auto-dismiss
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pumpAndSettle();
+
+      // SnackBar is auto-dismissed
+      expect(find.text('Top notification message'), findsNothing);
+    });
+
+    testWidgets('AppSnackBar action button triggers callback and dismisses immediately', (tester) async {
+      bool actionTriggered = false;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light(),
+          home: Scaffold(
+            body: Builder(
+              builder: (context) {
+                return ElevatedButton(
+                  onPressed: () {
+                    AppSnackBar.show(
+                      context,
+                      message: 'Actionable notification',
+                      actionLabel: 'Undo',
+                      onAction: () => actionTriggered = true,
+                    );
+                  },
+                  child: const Text('Show'),
+                );
+              },
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Show'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(find.text('Actionable notification'), findsOneWidget);
+
+      // Tap action button
+      await tester.tap(find.text('Undo'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pumpAndSettle();
+
+      expect(actionTriggered, isTrue);
+      expect(find.text('Actionable notification'), findsNothing);
+    });
+  });
+
+  group('TaskEditorScreen Full-Screen Page Tests', () {
+    testWidgets('TaskEditorScreen adds subtasks and autosaves on back navigation', (tester) async {
+      final fakeRepo = _FakeTaskRepository([]);
+      final provider = TasksProvider(
+        GetTasksUseCase(fakeRepo),
+        SaveTaskUseCase(fakeRepo),
+        DeleteTaskUseCase(fakeRepo),
+        ToggleTaskDoneUseCase(fakeRepo),
+        ToggleArchiveTaskUseCase(fakeRepo),
+      );
+      await provider.loadTasks();
+
+      await tester.pumpWidget(
+        ChangeNotifierProvider<TasksProvider>.value(
+          value: provider,
+          child: MaterialApp(
+            theme: AppTheme.light(),
+            home: Builder(
+              builder: (context) {
+                return ElevatedButton(
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const TaskEditorScreen()),
+                    );
+                  },
+                  child: const Text('Open Task Editor'),
+                );
+              },
+            ),
+          ),
+        ),
+      );
+
+      // Open Task Editor
+      await tester.tap(find.text('Open Task Editor'));
+      await tester.pumpAndSettle();
+
+      // Verify TaskEditorScreen title input
+      expect(find.byType(TextField), findsNWidgets(3)); // title, new subtask, description
+
+      // Enter task title
+      await tester.enterText(find.widgetWithText(TextField, AppStrings.taskTitleHint), 'Groceries Shopping');
+      await tester.pumpAndSettle();
+
+      // Add subtask via Enter key
+      final subtaskField = find.widgetWithText(TextField, 'Add a subtask (press Enter)');
+      expect(subtaskField, findsOneWidget);
+      await tester.enterText(subtaskField, 'Fresh Apples');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+
+      // Subtask is visually added
+      expect(find.text('Fresh Apples'), findsOneWidget);
+
+      // Add description
+      await tester.enterText(find.widgetWithText(TextField, AppStrings.taskDescriptionHint), 'Buy from farmers market');
+      await tester.pumpAndSettle();
+
+      // Tap back arrow to trigger autosave and exit
+      await tester.tap(find.byIcon(Icons.arrow_back_rounded));
+      await tester.pumpAndSettle();
+
+      // Verify task was saved in provider
+      expect(provider.upcomingTasks.length, 1);
+      final savedTask = provider.upcomingTasks.first;
+      expect(savedTask.title, 'Groceries Shopping');
+      expect(savedTask.description, 'Buy from farmers market');
+      expect(savedTask.subtasks.length, 1);
+      expect(savedTask.subtasks.first.title, 'Fresh Apples');
     });
   });
 }

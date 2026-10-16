@@ -9,6 +9,9 @@ abstract final class AppRoutes {
   static const String editor = '/editor';
   static const String editorName = 'editor';
 
+  static const String taskEditor = '/task_editor';
+  static const String taskEditorName = 'taskEditor';
+
   static const String search = '/search';
   static const String searchName = 'search';
 

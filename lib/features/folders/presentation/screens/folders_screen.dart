@@ -7,6 +7,7 @@ import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/strings/app_strings.dart';
 import '../../../../core/theme/motion_physics.dart';
 import '../../../../core/utils/app_haptics.dart';
+import '../../../../core/widgets/app_snack_bar.dart';
 import '../../../notes/presentation/providers/notes_provider.dart';
 import '../../../notes/presentation/widgets/confirmation_dialog.dart';
 import '../../../notes/presentation/widgets/empty_notes_view.dart';
@@ -22,17 +23,15 @@ class FoldersScreen extends StatelessWidget {
     final result = await AddEditFolderDialog.show(context);
     if (result != null && context.mounted) {
       final foldersProvider = context.read<FoldersProvider>();
-      final messenger = ScaffoldMessenger.of(context);
       await foldersProvider.addFolder(
         result['name'] as String,
         colorIndex: result['colorIndex'] as int,
       );
       if (context.mounted) {
-        messenger.showSnackBar(
-          const SnackBar(
-            content: Text(AppStrings.snackbarFolderCreated),
-            behavior: SnackBarBehavior.floating,
-          ),
+        AppSnackBar.show(
+          context,
+          message: AppStrings.snackbarFolderCreated,
+          icon: Icons.create_new_folder_outlined,
         );
       }
     }
@@ -42,18 +41,16 @@ class FoldersScreen extends StatelessWidget {
     final result = await AddEditFolderDialog.show(context, folder: folder);
     if (result != null && context.mounted) {
       final foldersProvider = context.read<FoldersProvider>();
-      final messenger = ScaffoldMessenger.of(context);
       await foldersProvider.editFolder(
         folder.id,
         result['name'] as String,
         colorIndex: result['colorIndex'] as int,
       );
       if (context.mounted) {
-        messenger.showSnackBar(
-          const SnackBar(
-            content: Text(AppStrings.snackbarFolderUpdated),
-            behavior: SnackBarBehavior.floating,
-          ),
+        AppSnackBar.show(
+          context,
+          message: AppStrings.snackbarFolderUpdated,
+          icon: Icons.folder_outlined,
         );
       }
     }
@@ -71,16 +68,14 @@ class FoldersScreen extends StatelessWidget {
     if (confirmed && context.mounted) {
       final notesProvider = context.read<NotesProvider>();
       final foldersProvider = context.read<FoldersProvider>();
-      final messenger = ScaffoldMessenger.of(context);
       await notesProvider.removeFolderFromNotes(folder.id);
       await foldersProvider.deleteFolder(folder.id);
 
       if (context.mounted) {
-        messenger.showSnackBar(
-          const SnackBar(
-            content: Text(AppStrings.snackbarFolderDeleted),
-            behavior: SnackBarBehavior.floating,
-          ),
+        AppSnackBar.show(
+          context,
+          message: AppStrings.snackbarFolderDeleted,
+          icon: Icons.folder_delete_outlined,
         );
       }
     }

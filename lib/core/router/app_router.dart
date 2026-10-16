@@ -11,7 +11,9 @@ import '../../features/notes/presentation/screens/notes_home_screen.dart';
 import '../../features/notes/presentation/screens/search_screen.dart';
 import '../../features/settings/presentation/screens/settings_screen.dart';
 import '../../features/shell/presentation/screens/app_navigation_shell.dart';
+import '../../features/tasks/domain/entities/task_entity.dart';
 import '../../features/tasks/presentation/screens/archived_tasks_screen.dart';
+import '../../features/tasks/presentation/screens/task_editor_screen.dart';
 import '../../features/tasks/presentation/screens/tasks_screen.dart';
 import 'app_routes.dart';
 
@@ -75,6 +77,28 @@ abstract final class AppRouter {
           return CustomTransitionPage(
             key: state.pageKey,
             child: NoteEditorScreen(initialNote: note),
+            transitionDuration: AppMotion.standardTransition,
+            reverseTransitionDuration: AppMotion.shortTransition,
+            transitionsBuilder: (context, animation, secondaryAnimation, child) {
+              return SharedAxisTransition(
+                animation: animation,
+                secondaryAnimation: secondaryAnimation,
+                transitionType: SharedAxisTransitionType.scaled,
+                child: child,
+              );
+            },
+          );
+        },
+      ),
+      GoRoute(
+        parentNavigatorKey: rootNavigatorKey,
+        path: AppRoutes.taskEditor,
+        name: AppRoutes.taskEditorName,
+        pageBuilder: (context, state) {
+          final task = state.extra as TaskEntity?;
+          return CustomTransitionPage(
+            key: state.pageKey,
+            child: TaskEditorScreen(initialTask: task),
             transitionDuration: AppMotion.standardTransition,
             reverseTransitionDuration: AppMotion.shortTransition,
             transitionsBuilder: (context, animation, secondaryAnimation, child) {

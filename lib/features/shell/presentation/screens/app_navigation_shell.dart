@@ -7,7 +7,6 @@ import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/strings/app_strings.dart';
 import '../../../../core/utils/app_haptics.dart';
-import '../../../tasks/presentation/widgets/add_task_bottom_sheet.dart';
 
 class AppNavigationShell extends StatelessWidget {
   final StatefulNavigationShell navigationShell;
@@ -30,7 +29,7 @@ class AppNavigationShell extends StatelessWidget {
     if (navigationShell.currentIndex == 0) {
       context.push(AppRoutes.editor);
     } else {
-      AddTaskBottomSheet.show(context);
+      context.push(AppRoutes.taskEditor);
     }
   }
 

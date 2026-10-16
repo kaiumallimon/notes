@@ -282,9 +282,14 @@ abstract final class AppTheme {
       // SnackBar Theme
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: scheme.inverseSurface,
-        contentTextStyle: textTheme.bodyMedium?.copyWith(color: scheme.onInverseSurface),
-        shape: const RoundedRectangleBorder(borderRadius: AppRadius.radiusSm),
+        backgroundColor: scheme.surfaceContainerHigh,
+        contentTextStyle: textTheme.bodyMedium?.copyWith(
+          color: scheme.onSurface,
+          fontWeight: FontWeight.w500,
+        ),
+        actionTextColor: scheme.primary,
+        shape: const RoundedRectangleBorder(borderRadius: AppRadius.radiusFull),
+        elevation: AppElevations.level3,
       ),
 
       // Divider Theme

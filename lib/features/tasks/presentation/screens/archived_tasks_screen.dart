@@ -1,15 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../core/constants/app_spacing.dart';
+import '../../../../core/router/app_routes.dart';
 import '../../../../core/strings/app_strings.dart';
 import '../../../../core/theme/motion_physics.dart';
 import '../../../../core/utils/app_haptics.dart';
+import '../../../../core/widgets/app_snack_bar.dart';
 import '../../../notes/presentation/widgets/confirmation_dialog.dart';
 import '../../../notes/presentation/widgets/empty_notes_view.dart';
 import '../../domain/entities/task_entity.dart';
 import '../providers/tasks_provider.dart';
-import '../widgets/add_task_bottom_sheet.dart';
 import '../widgets/task_tile.dart';
 
 class ArchivedTasksScreen extends StatelessWidget {
@@ -25,11 +27,10 @@ class ArchivedTasksScreen extends StatelessWidget {
     );
     if (confirmed && context.mounted) {
       context.read<TasksProvider>().deleteTask(task.id);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(AppStrings.snackbarTaskDeleted),
-          behavior: SnackBarBehavior.floating,
-        ),
+      AppSnackBar.show(
+        context,
+        message: AppStrings.snackbarTaskDeleted,
+        icon: Icons.delete_outline_rounded,
       );
     }
   }
@@ -37,19 +38,15 @@ class ArchivedTasksScreen extends StatelessWidget {
   void _restoreTask(BuildContext context, TaskEntity task) {
     AppHaptics.lightImpact();
     context.read<TasksProvider>().toggleArchiveTask(task.id);
-    ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: const Text(AppStrings.snackbarTaskRestored),
-        behavior: SnackBarBehavior.floating,
-        action: SnackBarAction(
-          label: AppStrings.actionUndo,
-          onPressed: () {
-            AppHaptics.lightImpact();
-            context.read<TasksProvider>().toggleArchiveTask(task.id);
-          },
-        ),
-      ),
+    AppSnackBar.show(
+      context,
+      message: AppStrings.snackbarTaskRestored,
+      icon: Icons.unarchive_outlined,
+      actionLabel: AppStrings.actionUndo,
+      onAction: () {
+        AppHaptics.lightImpact();
+        context.read<TasksProvider>().toggleArchiveTask(task.id);
+      },
     );
   }
 
@@ -90,7 +87,7 @@ class ArchivedTasksScreen extends StatelessWidget {
                       return TaskTile(
                         task: task,
                         onToggleDone: () => provider.toggleTaskDone(task.id),
-                        onTap: () => AddTaskBottomSheet.show(context, initialTask: task),
+                        onTap: () => context.push(AppRoutes.taskEditor, extra: task),
                         onDelete: () => _confirmDeleteTask(context, task),
                         onToggleArchive: () => _restoreTask(context, task),
                       );
