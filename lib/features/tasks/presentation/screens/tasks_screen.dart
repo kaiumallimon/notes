@@ -76,7 +76,7 @@ class TasksScreen extends StatelessWidget {
               : CustomScrollView(
                   physics: const SmoothMaterialScrollPhysics(),
                   slivers: [
-                    AppSpacing.gapH8,
+                    const SliverToBoxAdapter(child: AppSpacing.gapH8),
 
                     // 1. Upcoming Tasks Section
                     if (upcomingTasks.isNotEmpty) ...[

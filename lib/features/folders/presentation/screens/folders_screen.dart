@@ -122,7 +122,7 @@ class FoldersScreen extends StatelessWidget {
       body: CustomScrollView(
         physics: const SmoothMaterialScrollPhysics(),
         slivers: [
-          AppSpacing.gapH8,
+          const SliverToBoxAdapter(child: AppSpacing.gapH8),
 
           // 'All Folders' option
           SliverPadding(

@@ -31,10 +31,16 @@ class _NotesHomeScreenState extends State<NotesHomeScreen> {
   void initState() {
     super.initState();
     _searchController = TextEditingController();
+    _searchController.addListener(_onSearchChanged);
+  }
+
+  void _onSearchChanged() {
+    setState(() {});
   }
 
   @override
   void dispose() {
+    _searchController.removeListener(_onSearchChanged);
     _searchController.dispose();
     super.dispose();
   }
@@ -102,58 +108,55 @@ class _NotesHomeScreenState extends State<NotesHomeScreen> {
                 children: [
                   AppSpacing.gapH8,
 
-                  // Search Bar with in-place live filtering & layout toggle
-                  Container(
-                    height: AppDimensions.searchBarHeight,
-                    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.space3),
-                    decoration: BoxDecoration(
-                      color: colorScheme.surfaceContainerHigh,
-                      borderRadius: AppRadius.radiusFull,
+                  // Material 3 Search TextField
+                  TextField(
+                    controller: _searchController,
+                    onChanged: notesProvider.setSearchQuery,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: colorScheme.onSurface,
                     ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          LucideIcons.search,
-                          size: AppDimensions.iconStandard,
-                          color: colorScheme.onSurfaceVariant,
+                    decoration: InputDecoration(
+                      hintText: AppStrings.searchHint,
+                      hintStyle: theme.textTheme.bodyMedium?.copyWith(
+                        color: colorScheme.outline,
+                      ),
+                      prefixIcon: Icon(
+                        LucideIcons.search,
+                        size: AppDimensions.iconSmall,
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                      suffixIcon: _searchController.text.isNotEmpty
+                          ? IconButton(
+                              icon: const Icon(LucideIcons.x, size: AppDimensions.iconSmall),
+                              tooltip: AppStrings.actionClear,
+                              onPressed: () {
+                                _searchController.clear();
+                                notesProvider.setSearchQuery('');
+                              },
+                            )
+                          : null,
+                      filled: true,
+                      fillColor: colorScheme.surfaceContainerHigh,
+                      isDense: true,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.space4,
+                        vertical: AppSpacing.space3,
+                      ),
+                      border: const OutlineInputBorder(
+                        borderRadius: AppRadius.radiusFull,
+                        borderSide: BorderSide.none,
+                      ),
+                      enabledBorder: const OutlineInputBorder(
+                        borderRadius: AppRadius.radiusFull,
+                        borderSide: BorderSide.none,
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: AppRadius.radiusFull,
+                        borderSide: BorderSide(
+                          color: colorScheme.primary,
+                          width: 1.5,
                         ),
-                        AppSpacing.gapW12,
-                        Expanded(
-                          child: TextField(
-                            controller: _searchController,
-                            decoration: InputDecoration(
-                              hintText: AppStrings.searchHint,
-                              hintStyle: theme.textTheme.bodyMedium?.copyWith(
-                                color: colorScheme.outline,
-                              ),
-                              border: InputBorder.none,
-                              isDense: true,
-                              contentPadding: EdgeInsets.zero,
-                            ),
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: colorScheme.onSurface,
-                            ),
-                            onChanged: notesProvider.setSearchQuery,
-                          ),
-                        ),
-                        if (_searchController.text.isNotEmpty)
-                          IconButton(
-                            icon: const Icon(LucideIcons.x, size: AppDimensions.iconSmall),
-                            onPressed: () {
-                              _searchController.clear();
-                              notesProvider.setSearchQuery('');
-                            },
-                          ),
-                        IconButton(
-                          icon: Icon(
-                            settingsProvider.isGridView ? LucideIcons.layoutGrid : LucideIcons.list,
-                            size: AppDimensions.iconStandard,
-                            color: colorScheme.onSurfaceVariant,
-                          ),
-                          tooltip: AppStrings.tooltipToggleLayout,
-                          onPressed: () => settingsProvider.toggleGridView(),
-                        ),
-                      ],
+                      ),
                     ),
                   ),
 

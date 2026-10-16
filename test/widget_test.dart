@@ -16,8 +16,17 @@ import 'package:notes/features/folders/domain/usecases/delete_folder_usecase.dar
 import 'package:notes/features/folders/domain/usecases/get_folders_usecase.dart';
 import 'package:notes/features/folders/domain/usecases/save_folder_usecase.dart';
 import 'package:notes/features/folders/presentation/providers/folders_provider.dart';
+import 'package:notes/features/folders/presentation/screens/folders_screen.dart';
 import 'package:notes/features/notes/data/models/note_model.dart';
 import 'package:notes/features/notes/domain/entities/note_entity.dart';
+import 'package:notes/features/notes/domain/repositories/note_repository.dart';
+import 'package:notes/features/notes/domain/usecases/delete_note_usecase.dart';
+import 'package:notes/features/notes/domain/usecases/get_notes_usecase.dart';
+import 'package:notes/features/notes/domain/usecases/save_note_usecase.dart';
+import 'package:notes/features/notes/domain/usecases/toggle_archive_usecase.dart';
+import 'package:notes/features/notes/domain/usecases/toggle_pin_usecase.dart';
+import 'package:notes/features/notes/presentation/providers/notes_provider.dart';
+import 'package:provider/provider.dart';
 import 'package:notes/features/tasks/data/models/task_model.dart';
 import 'package:notes/features/tasks/domain/entities/task_entity.dart';
 import 'package:notes/features/tasks/domain/repositories/task_repository.dart';
@@ -459,6 +468,43 @@ void main() {
       expect(provider.selectedFolderId, isNull);
     });
   });
+
+  group('FoldersScreen Widget Tests', () {
+    testWidgets('renders all folders view without RenderSliver exceptions', (tester) async {
+      final fakeFolderRepo = _FakeFolderRepository([]);
+      final fakeNoteRepo = _FakeNoteRepository([]);
+      final foldersProvider = FoldersProvider(
+        GetFoldersUseCase(fakeFolderRepo),
+        SaveFolderUseCase(fakeFolderRepo),
+        DeleteFolderUseCase(fakeFolderRepo),
+      );
+      final notesProvider = NotesProvider(
+        GetNotesUseCase(fakeNoteRepo),
+        SaveNoteUseCase(fakeNoteRepo),
+        DeleteNoteUseCase(fakeNoteRepo),
+        TogglePinUseCase(fakeNoteRepo),
+        ToggleArchiveUseCase(fakeNoteRepo),
+      );
+
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<FoldersProvider>.value(value: foldersProvider),
+            ChangeNotifierProvider<NotesProvider>.value(value: notesProvider),
+          ],
+          child: const MaterialApp(
+            home: FoldersScreen(),
+          ),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+
+      expect(find.text(AppStrings.titleFolders), findsOneWidget);
+      expect(find.text(AppStrings.folderAllNotes), findsOneWidget);
+      expect(find.byType(CustomScrollView), findsOneWidget);
+    });
+  });
 }
 
 class _FakeTaskRepository implements TaskRepository {
@@ -546,6 +592,67 @@ class _FakeFolderRepository implements FolderRepository {
   @override
   Future<void> clearAll() async {
     _folders.clear();
+  }
+}
+
+class _FakeNoteRepository implements NoteRepository {
+  final List<NoteEntity> _notes;
+
+  _FakeNoteRepository(List<NoteEntity> initial) : _notes = List.from(initial);
+
+  @override
+  Future<List<NoteEntity>> getAllNotes() async => List.unmodifiable(_notes);
+
+  @override
+  Future<NoteEntity?> getNoteById(String id) async {
+    try {
+      return _notes.firstWhere((n) => n.id == id);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
+  Future<void> saveNote(NoteEntity note) async {
+    final idx = _notes.indexWhere((n) => n.id == note.id);
+    if (idx >= 0) {
+      _notes[idx] = note;
+    } else {
+      _notes.add(note);
+    }
+  }
+
+  @override
+  Future<void> deleteNote(String id) async {
+    _notes.removeWhere((n) => n.id == id);
+  }
+
+  @override
+  Future<void> togglePin(String id) async {
+    final idx = _notes.indexWhere((n) => n.id == id);
+    if (idx >= 0) {
+      final note = _notes[idx];
+      _notes[idx] = note.copyWith(isPinned: !note.isPinned);
+    }
+  }
+
+  @override
+  Future<void> toggleArchive(String id) async {
+    final idx = _notes.indexWhere((n) => n.id == id);
+    if (idx >= 0) {
+      final note = _notes[idx];
+      _notes[idx] = note.copyWith(isArchived: !note.isArchived);
+    }
+  }
+
+  @override
+  Future<List<NoteEntity>> searchNotes(String query) async {
+    final q = query.toLowerCase();
+    return _notes
+        .where((n) =>
+            n.title.toLowerCase().contains(q) ||
+            n.content.toLowerCase().contains(q))
+        .toList();
   }
 }
 
