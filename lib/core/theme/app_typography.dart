@@ -60,83 +60,83 @@ abstract final class AppTypography {
       ),
       displaySmall: TextStyle(
         fontSize: displaySmallSize,
-          fontWeight: FontWeight.w400,
-          height: displaySmallHeight,
-          color: colorScheme.onSurface,
-        ),
-        headlineLarge: TextStyle(
-          fontSize: headlineLargeSize,
-          fontWeight: FontWeight.w400,
-          height: headlineLargeHeight,
-          color: colorScheme.onSurface,
-        ),
-        headlineMedium: TextStyle(
-          fontSize: headlineMediumSize,
-          fontWeight: FontWeight.w400,
-          height: headlineMediumHeight,
-          color: colorScheme.onSurface,
-        ),
-        headlineSmall: TextStyle(
-          fontSize: headlineSmallSize,
-          fontWeight: FontWeight.w400,
-          height: headlineSmallHeight,
-          color: colorScheme.onSurface,
-        ),
-        titleLarge: TextStyle(
-          fontSize: titleLargeSize,
-          fontWeight: FontWeight.w400,
-          height: titleLargeHeight,
-          color: colorScheme.onSurface,
-        ),
-        titleMedium: TextStyle(
-          fontSize: titleMediumSize,
-          fontWeight: FontWeight.w500,
-          height: titleMediumHeight,
-          color: colorScheme.onSurface,
-        ),
-        titleSmall: TextStyle(
-          fontSize: titleSmallSize,
-          fontWeight: FontWeight.w500,
-          height: titleSmallHeight,
-          color: colorScheme.onSurface,
-        ),
-        bodyLarge: TextStyle(
-          fontSize: bodyLargeSize,
-          fontWeight: FontWeight.w400,
-          height: bodyLargeHeight,
-          color: colorScheme.onSurface,
-        ),
-        bodyMedium: TextStyle(
-          fontSize: bodyMediumSize,
-          fontWeight: FontWeight.w400,
-          height: bodyMediumHeight,
-          color: colorScheme.onSurfaceVariant,
-        ),
-        bodySmall: TextStyle(
-          fontSize: bodySmallSize,
-          fontWeight: FontWeight.w400,
-          height: bodySmallHeight,
-          color: colorScheme.onSurfaceVariant,
-        ),
-        labelLarge: TextStyle(
-          fontSize: labelLargeSize,
-          fontWeight: FontWeight.w500,
-          height: labelLargeHeight,
-          color: colorScheme.onSurface,
-        ),
-        labelMedium: TextStyle(
-          fontSize: labelMediumSize,
-          fontWeight: FontWeight.w500,
-          height: labelMediumHeight,
-          color: colorScheme.onSurface,
-        ),
-        labelSmall: TextStyle(
-          fontSize: labelSmallSize,
-          fontWeight: FontWeight.w500,
-          height: labelSmallHeight,
-          color: colorScheme.onSurfaceVariant,
-        ),
-      );
+        fontWeight: FontWeight.w400,
+        height: displaySmallHeight,
+        color: colorScheme.onSurface,
+      ),
+      headlineLarge: TextStyle(
+        fontSize: headlineLargeSize,
+        fontWeight: FontWeight.w400,
+        height: headlineLargeHeight,
+        color: colorScheme.onSurface,
+      ),
+      headlineMedium: TextStyle(
+        fontSize: headlineMediumSize,
+        fontWeight: FontWeight.w400,
+        height: headlineMediumHeight,
+        color: colorScheme.onSurface,
+      ),
+      headlineSmall: TextStyle(
+        fontSize: headlineSmallSize,
+        fontWeight: FontWeight.w400,
+        height: headlineSmallHeight,
+        color: colorScheme.onSurface,
+      ),
+      titleLarge: TextStyle(
+        fontSize: titleLargeSize,
+        fontWeight: FontWeight.w400,
+        height: titleLargeHeight,
+        color: colorScheme.onSurface,
+      ),
+      titleMedium: TextStyle(
+        fontSize: titleMediumSize,
+        fontWeight: FontWeight.w500,
+        height: titleMediumHeight,
+        color: colorScheme.onSurface,
+      ),
+      titleSmall: TextStyle(
+        fontSize: titleSmallSize,
+        fontWeight: FontWeight.w500,
+        height: titleSmallHeight,
+        color: colorScheme.onSurface,
+      ),
+      bodyLarge: TextStyle(
+        fontSize: bodyLargeSize,
+        fontWeight: FontWeight.w400,
+        height: bodyLargeHeight,
+        color: colorScheme.onSurface,
+      ),
+      bodyMedium: TextStyle(
+        fontSize: bodyMediumSize,
+        fontWeight: FontWeight.w400,
+        height: bodyMediumHeight,
+        color: colorScheme.onSurfaceVariant,
+      ),
+      bodySmall: TextStyle(
+        fontSize: bodySmallSize,
+        fontWeight: FontWeight.w400,
+        height: bodySmallHeight,
+        color: colorScheme.onSurfaceVariant,
+      ),
+      labelLarge: TextStyle(
+        fontSize: labelLargeSize,
+        fontWeight: FontWeight.w500,
+        height: labelLargeHeight,
+        color: colorScheme.onSurface,
+      ),
+      labelMedium: TextStyle(
+        fontSize: labelMediumSize,
+        fontWeight: FontWeight.w500,
+        height: labelMediumHeight,
+        color: colorScheme.onSurface,
+      ),
+      labelSmall: TextStyle(
+        fontSize: labelSmallSize,
+        fontWeight: FontWeight.w500,
+        height: labelSmallHeight,
+        color: colorScheme.onSurfaceVariant,
+      ),
+    );
 
     if (useSystemFont) {
       return styledTheme.copyWith(
@@ -152,18 +152,18 @@ abstract final class AppTypography {
       );
     }
 
-    final interTheme = GoogleFonts.interTextTheme(styledTheme);
+    final instrumentTheme = GoogleFonts.instrumentSansTextTheme(styledTheme);
 
-    return interTheme.copyWith(
-      displayLarge: GoogleFonts.playfairDisplay(textStyle: interTheme.displayLarge),
-      displayMedium: GoogleFonts.playfairDisplay(textStyle: interTheme.displayMedium),
-      displaySmall: GoogleFonts.playfairDisplay(textStyle: interTheme.displaySmall),
-      headlineLarge: GoogleFonts.playfairDisplay(textStyle: interTheme.headlineLarge),
-      headlineMedium: GoogleFonts.playfairDisplay(textStyle: interTheme.headlineMedium),
-      headlineSmall: GoogleFonts.playfairDisplay(textStyle: interTheme.headlineSmall),
-      titleLarge: GoogleFonts.playfairDisplay(textStyle: interTheme.titleLarge),
-      titleMedium: GoogleFonts.playfairDisplay(textStyle: interTheme.titleMedium),
-      titleSmall: GoogleFonts.playfairDisplay(textStyle: interTheme.titleSmall),
+    return instrumentTheme.copyWith(
+      displayLarge: GoogleFonts.instrumentSerif(textStyle: instrumentTheme.displayLarge),
+      displayMedium: GoogleFonts.instrumentSerif(textStyle: instrumentTheme.displayMedium),
+      displaySmall: GoogleFonts.instrumentSerif(textStyle: instrumentTheme.displaySmall),
+      headlineLarge: GoogleFonts.instrumentSerif(textStyle: instrumentTheme.headlineLarge),
+      headlineMedium: GoogleFonts.instrumentSerif(textStyle: instrumentTheme.headlineMedium),
+      headlineSmall: GoogleFonts.instrumentSerif(textStyle: instrumentTheme.headlineSmall),
+      titleLarge: GoogleFonts.instrumentSerif(textStyle: instrumentTheme.titleLarge),
+      titleMedium: GoogleFonts.instrumentSerif(textStyle: instrumentTheme.titleMedium),
+      titleSmall: GoogleFonts.instrumentSerif(textStyle: instrumentTheme.titleSmall),
     );
   }
 }
