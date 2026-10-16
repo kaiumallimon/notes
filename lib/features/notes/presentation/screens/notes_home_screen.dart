@@ -12,7 +12,6 @@ import '../providers/notes_provider.dart';
 import '../widgets/empty_notes_view.dart';
 import '../widgets/note_filter_chips.dart';
 import '../widgets/note_staggered_grid.dart';
-import '../../../../core/widgets/ios26_app_bar.dart';
 
 class NotesHomeScreen extends StatelessWidget {
   const NotesHomeScreen({super.key});
@@ -67,19 +66,32 @@ class NotesHomeScreen extends StatelessWidget {
   }
 
   PreferredSizeWidget _buildAppBar(BuildContext context, SettingsProvider settings) {
-    return IOS26AppBar(
-      title: AppStrings.appName,
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
+    return AppBar(
+      title: Text(
+        AppStrings.appName,
+        style: theme.textTheme.titleLarge?.copyWith(
+          fontWeight: FontWeight.bold,
+          color: colorScheme.onSurface,
+        ),
+      ),
       actions: [
-        IOS26AppBarAction(
-          icon: LucideIcons.search,
+        IconButton(
+          icon: const Icon(LucideIcons.search, size: AppDimensions.iconStandard),
           tooltip: AppStrings.tooltipSearch,
           onPressed: () => context.push(AppRoutes.search),
         ),
-        IOS26AppBarAction(
-          icon: settings.isGridView ? LucideIcons.layoutGrid : LucideIcons.list,
+        IconButton(
+          icon: Icon(
+            settings.isGridView ? LucideIcons.layoutGrid : LucideIcons.list,
+            size: AppDimensions.iconStandard,
+          ),
           tooltip: AppStrings.tooltipToggleLayout,
           onPressed: () => settings.toggleGridView(),
         ),
+        AppSpacing.gapW8,
       ],
     );
   }

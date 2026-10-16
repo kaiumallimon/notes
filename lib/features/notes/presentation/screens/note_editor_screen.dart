@@ -15,7 +15,6 @@ import '../providers/note_editor_provider.dart';
 import '../providers/notes_provider.dart';
 import '../widgets/color_picker_bottom_sheet.dart';
 import '../widgets/confirmation_dialog.dart';
-import '../../../../core/widgets/ios26_app_bar.dart';
 
 class NoteEditorScreen extends StatefulWidget {
   final NoteEntity? initialNote;
@@ -120,26 +119,35 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
             },
             child: Scaffold(
               backgroundColor: backgroundColor,
-              appBar: IOS26AppBar(
+              appBar: AppBar(
                 backgroundColor: backgroundColor,
-                showBack: true,
-                onBack: _handleSaveAndExit,
-                title: editor.isNew ? AppStrings.titleNewNote : AppStrings.titleEditNote,
+                elevation: 0,
+                leading: IconButton(
+                  icon: const Icon(LucideIcons.arrowLeft, size: AppDimensions.iconStandard),
+                  tooltip: AppStrings.tooltipBack,
+                  onPressed: _handleSaveAndExit,
+                ),
                 actions: [
-                  IOS26AppBarAction(
-                    icon: LucideIcons.pin,
-                    color: editor.isPinned ? colorScheme.primary : null,
+                  IconButton(
+                    icon: Icon(
+                      LucideIcons.pin,
+                      size: AppDimensions.iconStandard,
+                      color: editor.isPinned ? colorScheme.primary : colorScheme.onSurfaceVariant,
+                    ),
                     tooltip: AppStrings.tooltipPin,
                     onPressed: editor.togglePin,
                   ),
-                  IOS26AppBarAction(
-                    icon: LucideIcons.archive,
-                    color: editor.isArchived ? colorScheme.primary : null,
+                  IconButton(
+                    icon: Icon(
+                      LucideIcons.archive,
+                      size: AppDimensions.iconStandard,
+                      color: editor.isArchived ? colorScheme.primary : colorScheme.onSurfaceVariant,
+                    ),
                     tooltip: AppStrings.tooltipArchive,
                     onPressed: editor.toggleArchive,
                   ),
-                  IOS26AppBarAction(
-                    icon: LucideIcons.palette,
+                  IconButton(
+                    icon: const Icon(LucideIcons.palette, size: AppDimensions.iconStandard),
                     tooltip: AppStrings.tooltipColorPicker,
                     onPressed: () => ColorPickerBottomSheet.show(
                       context: context,
@@ -148,12 +156,12 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                     ),
                   ),
                   if (!editor.isNew)
-                    IOS26AppBarAction(
-                      icon: LucideIcons.trash2,
-                      isDestructive: true,
+                    IconButton(
+                      icon: const Icon(LucideIcons.trash2, size: AppDimensions.iconStandard),
                       tooltip: AppStrings.tooltipDelete,
                       onPressed: _handleDelete,
                     ),
+                  AppSpacing.gapW8,
                 ],
               ),
               body: SafeArea(

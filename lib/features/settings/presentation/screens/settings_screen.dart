@@ -8,8 +8,6 @@ import '../../../../core/strings/app_strings.dart';
 import '../../../../core/widgets/app_segmented_button.dart';
 import '../providers/settings_provider.dart';
 
-import '../../../../core/widgets/ios26_app_bar.dart';
-
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
@@ -20,8 +18,8 @@ class SettingsScreen extends StatelessWidget {
     final settingsProvider = context.watch<SettingsProvider>();
 
     return Scaffold(
-      appBar: const IOS26AppBar(
-        title: AppStrings.titleSettings,
+      appBar: AppBar(
+        title: const Text(AppStrings.titleSettings),
       ),
       body: ListView(
         padding: AppSpacing.paddingScreen,

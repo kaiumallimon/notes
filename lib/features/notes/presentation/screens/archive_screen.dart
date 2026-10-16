@@ -12,8 +12,6 @@ import '../providers/notes_provider.dart';
 import '../widgets/empty_notes_view.dart';
 import '../widgets/note_card.dart';
 
-import '../../../../core/widgets/ios26_app_bar.dart';
-
 class ArchiveScreen extends StatelessWidget {
   const ArchiveScreen({super.key});
 
@@ -24,8 +22,8 @@ class ArchiveScreen extends StatelessWidget {
     final archived = notesProvider.archivedNotes;
 
     return Scaffold(
-      appBar: const IOS26AppBar(
-        title: AppStrings.titleArchive,
+      appBar: AppBar(
+        title: const Text(AppStrings.titleArchive),
       ),
       body: archived.isEmpty
           ? const EmptyNotesView(
