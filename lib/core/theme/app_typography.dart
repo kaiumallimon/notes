@@ -139,9 +139,31 @@ abstract final class AppTypography {
       );
 
     if (useSystemFont) {
-      return styledTheme;
+      return styledTheme.copyWith(
+        displayLarge: styledTheme.displayLarge?.copyWith(fontFamily: 'serif'),
+        displayMedium: styledTheme.displayMedium?.copyWith(fontFamily: 'serif'),
+        displaySmall: styledTheme.displaySmall?.copyWith(fontFamily: 'serif'),
+        headlineLarge: styledTheme.headlineLarge?.copyWith(fontFamily: 'serif'),
+        headlineMedium: styledTheme.headlineMedium?.copyWith(fontFamily: 'serif'),
+        headlineSmall: styledTheme.headlineSmall?.copyWith(fontFamily: 'serif'),
+        titleLarge: styledTheme.titleLarge?.copyWith(fontFamily: 'serif'),
+        titleMedium: styledTheme.titleMedium?.copyWith(fontFamily: 'serif'),
+        titleSmall: styledTheme.titleSmall?.copyWith(fontFamily: 'serif'),
+      );
     }
 
-    return GoogleFonts.interTextTheme(styledTheme);
+    final interTheme = GoogleFonts.interTextTheme(styledTheme);
+
+    return interTheme.copyWith(
+      displayLarge: GoogleFonts.playfairDisplay(textStyle: interTheme.displayLarge),
+      displayMedium: GoogleFonts.playfairDisplay(textStyle: interTheme.displayMedium),
+      displaySmall: GoogleFonts.playfairDisplay(textStyle: interTheme.displaySmall),
+      headlineLarge: GoogleFonts.playfairDisplay(textStyle: interTheme.headlineLarge),
+      headlineMedium: GoogleFonts.playfairDisplay(textStyle: interTheme.headlineMedium),
+      headlineSmall: GoogleFonts.playfairDisplay(textStyle: interTheme.headlineSmall),
+      titleLarge: GoogleFonts.playfairDisplay(textStyle: interTheme.titleLarge),
+      titleMedium: GoogleFonts.playfairDisplay(textStyle: interTheme.titleMedium),
+      titleSmall: GoogleFonts.playfairDisplay(textStyle: interTheme.titleSmall),
+    );
   }
 }
