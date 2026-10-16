@@ -29,6 +29,7 @@ import 'package:notes/features/notes/domain/usecases/save_note_usecase.dart';
 import 'package:notes/features/notes/domain/usecases/toggle_archive_usecase.dart';
 import 'package:notes/features/notes/domain/usecases/toggle_pin_usecase.dart';
 import 'package:notes/features/notes/presentation/providers/notes_provider.dart';
+import 'package:notes/features/notes/presentation/screens/archive_screen.dart';
 import 'package:notes/features/notes/presentation/screens/notes_home_screen.dart';
 import 'package:notes/features/notes/presentation/widgets/note_card.dart';
 import 'package:notes/features/notes/presentation/widgets/note_staggered_grid.dart';
@@ -690,6 +691,54 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text(AppStrings.titleArchive), findsOneWidget);
       expect(find.text(AppStrings.titleSettings), findsOneWidget);
+    });
+  });
+
+  group('ArchiveScreen Redesign Tests', () {
+    testWidgets('ArchiveScreen renders archived notes using NoteStaggeredGrid and CustomScrollView', (tester) async {
+      final archivedNote = NoteEntity(
+        id: 'archived-1',
+        title: 'Archived Idea',
+        content: 'Preserved note content in archive',
+        createdAt: DateTime.now(),
+        updatedAt: DateTime.now(),
+        isArchived: true,
+      );
+      final fakeRepo = _FakeNoteRepository([archivedNote]);
+      final notesProvider = NotesProvider(
+        GetNotesUseCase(fakeRepo),
+        SaveNoteUseCase(fakeRepo),
+        DeleteNoteUseCase(fakeRepo),
+        TogglePinUseCase(fakeRepo),
+        ToggleArchiveUseCase(fakeRepo),
+      );
+      await notesProvider.loadNotes();
+
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<NotesProvider>.value(value: notesProvider),
+            ChangeNotifierProvider<SettingsProvider>.value(value: SettingsProvider(_FakeSettingsRepository())),
+            ChangeNotifierProvider<FoldersProvider>.value(
+              value: FoldersProvider(
+                GetFoldersUseCase(_FakeFolderRepository([])),
+                SaveFolderUseCase(_FakeFolderRepository([])),
+                DeleteFolderUseCase(_FakeFolderRepository([])),
+              ),
+            ),
+          ],
+          child: const MaterialApp(
+            home: ArchiveScreen(),
+          ),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+
+      expect(find.text(AppStrings.titleArchive), findsOneWidget);
+      expect(find.byType(CustomScrollView), findsOneWidget);
+      expect(find.text('Archived Idea'), findsOneWidget);
+      expect(find.text('Preserved note content in archive'), findsOneWidget);
     });
   });
 

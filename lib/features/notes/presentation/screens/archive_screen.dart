@@ -6,10 +6,11 @@ import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/strings/app_strings.dart';
 import '../../../../core/theme/motion_physics.dart';
+import '../../../../core/utils/app_haptics.dart';
 import '../../../settings/presentation/providers/settings_provider.dart';
 import '../providers/notes_provider.dart';
 import '../widgets/empty_notes_view.dart';
-import '../widgets/note_card.dart';
+import '../widgets/note_staggered_grid.dart';
 
 class ArchiveScreen extends StatelessWidget {
   const ArchiveScreen({super.key});
@@ -19,6 +20,8 @@ class ArchiveScreen extends StatelessWidget {
     final notesProvider = context.watch<NotesProvider>();
     final isGridView = context.watch<SettingsProvider>().isGridView;
     final archived = notesProvider.archivedNotes;
+    final pinned = archived.where((n) => n.isPinned).toList();
+    final others = archived.where((n) => !n.isPinned).toList();
 
     return Scaffold(
       appBar: AppBar(
@@ -30,40 +33,24 @@ class ArchiveScreen extends StatelessWidget {
               title: AppStrings.emptyArchiveTitle,
               subtitle: AppStrings.emptyArchiveSubtitle,
             )
-          : Padding(
-              padding: AppSpacing.paddingScreenHorizontal,
-              child: isGridView
-                  ? GridView.builder(
-                      physics: const SmoothMaterialScrollPhysics(),
-                      padding: const EdgeInsets.symmetric(vertical: AppSpacing.space4),
-                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 2,
-                        mainAxisSpacing: AppSpacing.space3,
-                        crossAxisSpacing: AppSpacing.space3,
-                        childAspectRatio: 0.85,
-                      ),
-                      itemCount: archived.length,
-                      itemBuilder: (context, index) {
-                        final note = archived[index];
-                        return NoteCard(
-                          note: note,
-                          onTap: () => context.push(AppRoutes.editor, extra: note),
-                        );
-                      },
-                    )
-                  : ListView.separated(
-                      physics: const SmoothMaterialScrollPhysics(),
-                      padding: const EdgeInsets.symmetric(vertical: AppSpacing.space4),
-                      itemCount: archived.length,
-                      separatorBuilder: (context, index) => AppSpacing.gapH12,
-                      itemBuilder: (context, index) {
-                        final note = archived[index];
-                        return NoteCard(
-                          note: note,
-                          onTap: () => context.push(AppRoutes.editor, extra: note),
-                        );
-                      },
-                    ),
+          : CustomScrollView(
+              physics: const SmoothMaterialScrollPhysics(),
+              slivers: [
+                const SliverToBoxAdapter(
+                  child: AppSpacing.gapH8,
+                ),
+                ...NoteStaggeredGrid.buildSlivers(
+                  context: context,
+                  pinnedNotes: pinned,
+                  otherNotes: others,
+                  isGridView: isGridView,
+                  onNoteTap: (note) => context.push(AppRoutes.editor, extra: note),
+                  onPinTap: (id) {
+                    AppHaptics.lightImpact();
+                    notesProvider.togglePin(id);
+                  },
+                ),
+              ],
             ),
     );
   }
