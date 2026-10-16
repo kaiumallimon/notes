@@ -229,6 +229,16 @@ class RichContentController extends TextEditingController {
     _insertTextAtSelection(imageMarkdown);
   }
 
+  void insertImages(List<String> paths) {
+    if (paths.isEmpty) return;
+    final buffer = StringBuffer();
+    for (final path in paths) {
+      final name = path.split(RegExp(r'[/\\]')).last;
+      buffer.write('\n![$name]($path)\n');
+    }
+    _insertTextAtSelection(buffer.toString());
+  }
+
   void _insertTextAtSelection(String insertText) {
     final curText = text;
     final sel = selection;

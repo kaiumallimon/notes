@@ -62,6 +62,7 @@ import 'package:notes/features/notes/presentation/widgets/rich_content_controlle
 import 'package:notes/features/notes/presentation/widgets/rich_editor_toolbar.dart';
 import 'package:notes/features/notes/presentation/providers/note_editor_provider.dart';
 import 'package:notes/core/di/service_locator.dart';
+import 'package:image_picker/image_picker.dart';
 
 void main() {
   setUpAll(() {
@@ -1942,7 +1943,103 @@ void main() {
       // Text in body reverted back to 'Agenda items'
       expect(find.text('Agenda items'), findsOneWidget);
     });
+
+    testWidgets('Tapping image button in toolbar picks images from gallery and inserts them without URL dialog', (tester) async {
+      if (!sl.isRegistered<NoteEditorProvider>()) {
+        sl.registerFactory(() => NoteEditorProvider(SaveNoteUseCase(_FakeNoteRepository([]))));
+      }
+
+      final foldersProvider = FoldersProvider(
+        GetFoldersUseCase(_FakeFolderRepository([])),
+        SaveFolderUseCase(_FakeFolderRepository([])),
+        DeleteFolderUseCase(_FakeFolderRepository([])),
+      );
+      final notesProvider = NotesProvider(
+        GetNotesUseCase(_FakeNoteRepository([])),
+        SaveNoteUseCase(_FakeNoteRepository([])),
+        DeleteNoteUseCase(_FakeNoteRepository([])),
+        TogglePinUseCase(_FakeNoteRepository([])),
+        ToggleArchiveUseCase(_FakeNoteRepository([])),
+      );
+
+      final fakePicker = _FakeImagePicker([
+        XFile('/storage/emulated/0/DCIM/vacation.jpg'),
+        XFile('/storage/emulated/0/DCIM/sunset.png'),
+      ]);
+
+      final initialNote = NoteEntity(
+        id: 'note-img-1',
+        title: 'Holiday Trip',
+        content: 'Trip memories:',
+        createdAt: DateTime.now(),
+        updatedAt: DateTime.now(),
+      );
+
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<FoldersProvider>.value(value: foldersProvider),
+            ChangeNotifierProvider<NotesProvider>.value(value: notesProvider),
+          ],
+          child: MaterialApp(
+            home: NoteEditorScreen(
+              initialNote: initialNote,
+              imagePicker: fakePicker,
+            ),
+          ),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+
+      // Focus editor body
+      await tester.tap(find.widgetWithText(TextField, 'Trip memories:'));
+      await tester.pumpAndSettle();
+
+      // Verify toolbar is shown
+      expect(find.byType(RichEditorToolbar), findsOneWidget);
+
+      // Tap image button in toolbar
+      await tester.tap(find.byIcon(Icons.image_outlined));
+      await tester.pumpAndSettle();
+
+      // Verify NO URL dialog appears
+      expect(find.text('Insert Image'), findsNothing);
+      expect(find.text('Image URL'), findsNothing);
+
+      // Verify images from gallery are inserted
+      expect(find.textContaining('![vacation.jpg](/storage/emulated/0/DCIM/vacation.jpg)'), findsOneWidget);
+      expect(find.textContaining('![sunset.png](/storage/emulated/0/DCIM/sunset.png)'), findsOneWidget);
+    });
   });
+}
+
+class _FakeImagePicker extends ImagePicker {
+  final List<XFile> mockImages;
+  _FakeImagePicker(this.mockImages);
+
+  @override
+  Future<List<XFile>> pickMultiImage({
+    double? maxWidth,
+    double? maxHeight,
+    int? imageQuality,
+    int? limit,
+    bool requestFullMetadata = true,
+  }) async {
+    return mockImages;
+  }
+
+  @override
+  Future<XFile?> pickImage({
+    required ImageSource source,
+    double? maxWidth,
+    double? maxHeight,
+    int? imageQuality,
+    CameraDevice preferredCameraDevice = CameraDevice.rear,
+    bool requestFullMetadata = true,
+  }) async {
+    return mockImages.isNotEmpty ? mockImages.first : null;
+  }
 }
 
 class _FakeTaskRepository implements TaskRepository {

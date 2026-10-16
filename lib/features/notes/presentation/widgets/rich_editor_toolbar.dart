@@ -257,7 +257,7 @@ class RichEditorToolbar extends StatelessWidget {
             _buildButton(
               context: context,
               child: const Icon(Icons.image_outlined),
-              tooltip: 'Insert Image',
+              tooltip: 'Add Images from Gallery',
               isActive: false,
               onTap: onInsertImage,
             ),

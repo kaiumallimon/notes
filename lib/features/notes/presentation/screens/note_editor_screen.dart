@@ -12,6 +12,8 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/app_haptics.dart';
 import '../../../../core/utils/date_formatter.dart';
 import '../../../folders/presentation/providers/folders_provider.dart';
+import 'package:image_picker/image_picker.dart';
+
 import '../../domain/entities/note_entity.dart';
 import '../providers/note_editor_provider.dart';
 import '../providers/notes_provider.dart';
@@ -22,8 +24,9 @@ import '../widgets/rich_editor_toolbar.dart';
 
 class NoteEditorScreen extends StatefulWidget {
   final NoteEntity? initialNote;
+  final ImagePicker? imagePicker;
 
-  const NoteEditorScreen({super.key, this.initialNote});
+  const NoteEditorScreen({super.key, this.initialNote, this.imagePicker});
 
   @override
   State<NoteEditorScreen> createState() => _NoteEditorScreenState();
@@ -206,58 +209,26 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     urlController.dispose();
   }
 
-  Future<void> _showImageDialog(BuildContext context) async {
-    final altController = TextEditingController();
-    final urlController = TextEditingController(text: 'https://');
-
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Insert Image'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: altController,
-              decoration: const InputDecoration(
-                labelText: 'Description (Alt Text)',
-                hintText: 'e.g. Vacation Photo',
-              ),
-            ),
-            AppSpacing.gapH12,
-            TextField(
-              controller: urlController,
-              autofocus: true,
-              keyboardType: TextInputType.url,
-              decoration: const InputDecoration(
-                labelText: 'Image URL',
-                hintText: 'https://...',
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text(AppStrings.actionCancel),
-          ),
-          FilledButton(
-            onPressed: () {
-              final alt = altController.text.trim().isEmpty ? 'image' : altController.text.trim();
-              final url = urlController.text.trim();
-              if (url.isNotEmpty) {
-                _contentController.insertImage(alt, url);
-                setState(() {});
-              }
-              Navigator.pop(ctx);
-            },
-            child: const Text('Insert'),
-          ),
-        ],
-      ),
-    );
-    altController.dispose();
-    urlController.dispose();
+  Future<void> _pickImagesFromGallery(BuildContext context) async {
+    AppHaptics.lightImpact();
+    final picker = widget.imagePicker ?? ImagePicker();
+    try {
+      final List<XFile> images = await picker.pickMultiImage();
+      if (images.isNotEmpty) {
+        final paths = images.map((img) => img.path).toList();
+        _contentController.insertImages(paths);
+        if (mounted) setState(() {});
+        return;
+      }
+    } catch (_) {
+      try {
+        final XFile? image = await picker.pickImage(source: ImageSource.gallery);
+        if (image != null) {
+          _contentController.insertImage(image.name, image.path);
+          if (mounted) setState(() {});
+        }
+      } catch (_) {}
+    }
   }
 
   @override
@@ -625,7 +596,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                               });
                             },
                             onInsertLink: () => _showLinkDialog(context),
-                            onInsertImage: () => _showImageDialog(context),
+                            onInsertImage: () => _pickImagesFromGallery(context),
                             isImageTheme: colorPreset.isImageTheme,
                           ),
                       ],
