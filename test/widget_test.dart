@@ -29,8 +29,12 @@ import 'package:notes/features/notes/domain/usecases/save_note_usecase.dart';
 import 'package:notes/features/notes/domain/usecases/toggle_archive_usecase.dart';
 import 'package:notes/features/notes/domain/usecases/toggle_pin_usecase.dart';
 import 'package:notes/features/notes/presentation/providers/notes_provider.dart';
+import 'package:notes/features/notes/presentation/screens/notes_home_screen.dart';
 import 'package:notes/features/notes/presentation/widgets/note_card.dart';
 import 'package:notes/features/notes/presentation/widgets/note_staggered_grid.dart';
+import 'package:notes/features/settings/domain/entities/settings_entity.dart';
+import 'package:notes/features/settings/domain/repositories/settings_repository.dart';
+import 'package:notes/features/settings/presentation/providers/settings_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:notes/features/tasks/data/models/task_model.dart';
 import 'package:notes/features/tasks/domain/entities/task_entity.dart';
@@ -604,6 +608,66 @@ void main() {
       final pinnedSize = tester.getSize(pinnedCardFinder);
       expect(pinnedSize.width, equals(800.0 - (AppSpacing.space4 * 2)));
     });
+
+    testWidgets('Folder filter uses AppSegmentedButton and clicking selected folder reverts to All', (tester) async {
+      final fakeFolderRepo = _FakeFolderRepository([
+        FolderEntity(id: 'f1', name: 'Work', createdAt: DateTime.now()),
+        FolderEntity(id: 'f2', name: 'Personal', createdAt: DateTime.now()),
+      ]);
+      final fakeNoteRepo = _FakeNoteRepository([]);
+      final foldersProvider = FoldersProvider(
+        GetFoldersUseCase(fakeFolderRepo),
+        SaveFolderUseCase(fakeFolderRepo),
+        DeleteFolderUseCase(fakeFolderRepo),
+      );
+      final notesProvider = NotesProvider(
+        GetNotesUseCase(fakeNoteRepo),
+        SaveNoteUseCase(fakeNoteRepo),
+        DeleteNoteUseCase(fakeNoteRepo),
+        TogglePinUseCase(fakeNoteRepo),
+        ToggleArchiveUseCase(fakeNoteRepo),
+      );
+
+      await foldersProvider.loadFolders();
+
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<FoldersProvider>.value(value: foldersProvider),
+            ChangeNotifierProvider<NotesProvider>.value(value: notesProvider),
+            ChangeNotifierProvider<SettingsProvider>.value(value: SettingsProvider(_FakeSettingsRepository())),
+          ],
+          child: const MaterialApp(
+            home: NotesHomeScreen(),
+          ),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+
+      // Verify AppSegmentedButton is present with All, Work, and Personal
+      expect(find.byType(AppSegmentedButton<String?>), findsOneWidget);
+      expect(find.text(AppStrings.filterAll), findsOneWidget);
+      expect(find.text('Work'), findsOneWidget);
+      expect(find.text('Personal'), findsOneWidget);
+
+      // Initially selectedFolderId is null (All)
+      expect(notesProvider.selectedFolderId, isNull);
+
+      // Tap 'Work' to filter by Work
+      final workSegment = find.descendant(
+        of: find.byType(AppSegmentedButton<String?>),
+        matching: find.text('Work'),
+      );
+      await tester.tap(workSegment);
+      await tester.pumpAndSettle();
+      expect(notesProvider.selectedFolderId, 'f1');
+
+      // Tap 'Work' again to deselect back to All
+      await tester.tap(workSegment);
+      await tester.pumpAndSettle();
+      expect(notesProvider.selectedFolderId, isNull);
+    });
   });
 
   group('Note Detail Page Formatting Tests', () {
@@ -926,5 +990,27 @@ class _FakeNoteRepository implements NoteRepository {
             n.content.toLowerCase().contains(q))
         .toList();
   }
+}
+
+class _FakeSettingsRepository implements SettingsRepository {
+  SettingsEntity _settings = const SettingsEntity();
+
+  @override
+  SettingsEntity getSettingsSync() => _settings;
+
+  @override
+  Future<SettingsEntity> getSettings() async => _settings;
+
+  @override
+  Future<void> setThemeMode(ThemeMode mode) async => _settings = _settings.copyWith(themeMode: mode);
+
+  @override
+  Future<void> setUseDynamicColor(bool enabled) async => _settings = _settings.copyWith(useDynamicColor: enabled);
+
+  @override
+  Future<void> setIsGridView(bool isGridView) async => _settings = _settings.copyWith(isGridView: isGridView);
+
+  @override
+  Future<void> setPrimaryColor(int colorValue) async => _settings = _settings.copyWith(primaryColorValue: colorValue);
 }
 

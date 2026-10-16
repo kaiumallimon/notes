@@ -9,6 +9,7 @@ import '../../../../core/router/app_routes.dart';
 import '../../../../core/strings/app_strings.dart';
 import '../../../../core/theme/motion_physics.dart';
 import '../../../../core/utils/app_haptics.dart';
+import '../../../../core/widgets/app_segmented_button.dart';
 import '../../../folders/presentation/providers/folders_provider.dart';
 import '../../../settings/presentation/providers/settings_provider.dart';
 import '../providers/notes_provider.dart';
@@ -169,149 +170,33 @@ class _NotesHomeScreenState extends State<NotesHomeScreen> {
                     ),
                   ),
 
-                  // M3 Themed Scrollable Filter Chips (matching the segmented button theme)
+                  // M3 Themed Filter Segmented Button (exact same style as Settings page)
                   if (folders.isNotEmpty) ...[
                     AppSpacing.gapH8,
-                    SizedBox(
-                      height: 38.0,
-                      child: ListView.separated(
-                        scrollDirection: Axis.horizontal,
-                        itemCount: folders.length + 1, // First item is "All"
-                        separatorBuilder: (_, _) => AppSpacing.gapW8,
-                        itemBuilder: (context, index) {
-                          if (index == 0) {
-                            // "All" chip
-                            final isAllSelected = selectedFolderId == null;
-                            return Material(
-                              color: isAllSelected
-                                  ? colorScheme.primary
-                                  : colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
-                              borderRadius: AppRadius.radiusFull,
-                              child: InkWell(
-                                borderRadius: AppRadius.radiusFull,
-                                onTap: () {
-                                  AppHaptics.selectionClick();
-                                  notesProvider.setSelectedFolder(null);
-                                  foldersProvider.selectFolder(null);
-                                },
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: AppSpacing.space3,
-                                  ),
-                                  alignment: Alignment.center,
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(
-                                        Icons.grid_view_rounded,
-                                        size: AppDimensions.iconSmall,
-                                        color: isAllSelected
-                                            ? colorScheme.onPrimary
-                                            : colorScheme.onSurfaceVariant,
-                                      ),
-                                      AppSpacing.gapW8,
-                                      Text(
-                                        AppStrings.filterAll,
-                                        style: theme.textTheme.labelMedium?.copyWith(
-                                          color: isAllSelected
-                                              ? colorScheme.onPrimary
-                                              : colorScheme.onSurfaceVariant,
-                                          fontWeight: isAllSelected
-                                              ? FontWeight.bold
-                                              : FontWeight.w500,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            );
-                          }
-
-                          final folder = folders[index - 1];
-                          final isSelected = selectedFolderId == folder.id;
-                          final noteCount = notesProvider.getNoteCountInFolder(folder.id);
-
-                          return Material(
-                            color: isSelected
-                                ? colorScheme.primary
-                                : colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
-                            borderRadius: AppRadius.radiusFull,
-                            child: InkWell(
-                              borderRadius: AppRadius.radiusFull,
-                              onTap: () {
-                                AppHaptics.selectionClick();
-                                if (isSelected) {
-                                  // Unselect back to all
-                                  notesProvider.setSelectedFolder(null);
-                                  foldersProvider.selectFolder(null);
-                                } else {
-                                  // Select folder
-                                  notesProvider.setSelectedFolder(folder.id);
-                                  foldersProvider.selectFolder(folder.id);
-                                }
-                              },
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: AppSpacing.space3,
-                                ),
-                                alignment: Alignment.center,
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(
-                                      isSelected
-                                          ? Icons.folder_rounded
-                                          : Icons.folder_outlined,
-                                      size: AppDimensions.iconSmall,
-                                      color: isSelected
-                                          ? colorScheme.onPrimary
-                                          : colorScheme.onSurfaceVariant,
-                                    ),
-                                    AppSpacing.gapW8,
-                                    Text(
-                                      folder.name,
-                                      style: theme.textTheme.labelMedium?.copyWith(
-                                        color: isSelected
-                                            ? colorScheme.onPrimary
-                                            : colorScheme.onSurfaceVariant,
-                                        fontWeight: isSelected
-                                            ? FontWeight.bold
-                                            : FontWeight.w500,
-                                      ),
-                                    ),
-                                    if (noteCount > 0) ...[
-                                      AppSpacing.gapW8,
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 6,
-                                          vertical: 1,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: isSelected
-                                              ? colorScheme.onPrimary.withValues(alpha: 0.25)
-                                              : colorScheme.surfaceContainerHighest,
-                                          borderRadius: BorderRadius.circular(10),
-                                        ),
-                                        child: Text(
-                                          '$noteCount',
-                                          style: theme.textTheme.labelSmall?.copyWith(
-                                            fontSize: 10,
-                                            color: isSelected
-                                                ? colorScheme.onPrimary
-                                                : colorScheme.outline,
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                        ),
-                                      ),
-                                    ],
-                                  ],
-                                ),
-                              ),
-                            ),
-                          );
-                        },
-                      ),
+                    AppSegmentedButton<String?>(
+                      height: 40.0,
+                      isScrollable: true,
+                      emptySelectionAllowed: true,
+                      segments: [
+                        const ButtonSegment<String?>(
+                          value: null,
+                          label: Text(AppStrings.filterAll),
+                          icon: Icon(Icons.grid_view_rounded, size: AppDimensions.iconSmall),
+                        ),
+                        for (final folder in folders)
+                          ButtonSegment<String?>(
+                            value: folder.id,
+                            label: Text(folder.name),
+                            icon: const Icon(Icons.folder_outlined, size: AppDimensions.iconSmall),
+                          ),
+                      ],
+                      selected: {selectedFolderId},
+                      onSelectionChanged: (newSelection) {
+                        AppHaptics.selectionClick();
+                        final newId = newSelection.isEmpty ? null : newSelection.first;
+                        notesProvider.setSelectedFolder(newId);
+                        foldersProvider.selectFolder(newId);
+                      },
                     ),
                   ],
 
