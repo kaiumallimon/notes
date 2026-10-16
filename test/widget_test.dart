@@ -503,6 +503,21 @@ void main() {
       expect(find.text(AppStrings.titleFolders), findsOneWidget);
       expect(find.text(AppStrings.folderAllNotes), findsOneWidget);
       expect(find.byType(CustomScrollView), findsOneWidget);
+
+      // Tap New Folder FAB
+      await tester.tap(find.byType(FloatingActionButton));
+      await tester.pumpAndSettle();
+
+      expect(find.text(AppStrings.actionAddFolder), findsWidgets);
+
+      // Enter folder name and tap confirm
+      await tester.enterText(find.byType(TextField), 'Work');
+      await tester.tap(find.text(AppStrings.actionConfirm));
+      await tester.pumpAndSettle();
+
+      expect(foldersProvider.folders.length, 1);
+      expect(foldersProvider.folders.first.name, 'Work');
+      expect(find.text('Work'), findsOneWidget);
     });
   });
 }

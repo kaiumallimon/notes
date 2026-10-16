@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_radius.dart';
@@ -67,59 +68,73 @@ class _AddEditFolderDialogState extends State<AddEditFolderDialog> {
           color: colorScheme.onSurface,
         ),
       ),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            TextField(
-              controller: _controller,
-              autofocus: true,
-              textCapitalization: TextCapitalization.words,
-              decoration: InputDecoration(
-                hintText: AppStrings.folderNameHint,
-                filled: true,
-                fillColor: colorScheme.surfaceContainerHighest,
-                border: OutlineInputBorder(
-                  borderRadius: AppRadius.radiusMd,
-                  borderSide: BorderSide.none,
+      content: SizedBox(
+        width: 320,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextField(
+                controller: _controller,
+                autofocus: true,
+                textCapitalization: TextCapitalization.words,
+                decoration: InputDecoration(
+                  hintText: AppStrings.folderNameHint,
+                  filled: true,
+                  fillColor: colorScheme.surfaceContainerHighest,
+                  border: const OutlineInputBorder(
+                    borderRadius: AppRadius.radiusMd,
+                    borderSide: BorderSide.none,
+                  ),
                 ),
+                onSubmitted: (_) => _submit(),
               ),
-              onSubmitted: (_) => _submit(),
-            ),
-            AppSpacing.gapH16,
-            // Color picker row for folders
-            SizedBox(
-              height: AppDimensions.colorPickerItemSize,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: AppColors.noteColorPresets.length,
-                separatorBuilder: (_, _) => AppSpacing.gapW8,
-                itemBuilder: (context, index) {
-                  final preset = AppColors.noteColorPresets[index];
-                  final isSelected = _selectedColorIndex == index;
-                  final color = index == 0
-                      ? colorScheme.primary
-                      : preset.resolve(theme.brightness);
+              AppSpacing.gapH16,
+              // Color picker row for folders
+              Wrap(
+                spacing: AppSpacing.space2,
+                runSpacing: AppSpacing.space2,
+                children: List.generate(
+                  AppColors.noteColorPresets.length,
+                  (index) {
+                    final preset = AppColors.noteColorPresets[index];
+                    final isSelected = _selectedColorIndex == index;
+                    final color = index == 0
+                        ? colorScheme.primary
+                        : preset.resolve(theme.brightness);
 
-                  return GestureDetector(
-                    onTap: () => setState(() => _selectedColorIndex = index),
-                    child: Container(
-                      width: AppDimensions.colorPickerItemSize,
-                      height: AppDimensions.colorPickerItemSize,
-                      decoration: BoxDecoration(
-                        color: color,
-                        shape: BoxShape.circle,
-                        border: isSelected
-                            ? Border.all(color: colorScheme.onSurface, width: 2.5)
+                    return GestureDetector(
+                      onTap: () => setState(() => _selectedColorIndex = index),
+                      child: Container(
+                        width: AppDimensions.colorPickerItemSize,
+                        height: AppDimensions.colorPickerItemSize,
+                        decoration: BoxDecoration(
+                          color: color,
+                          shape: BoxShape.circle,
+                          border: isSelected
+                              ? Border.all(color: colorScheme.onSurface, width: 2.5)
+                              : Border.all(
+                                  color: colorScheme.outlineVariant.withValues(alpha: 0.5),
+                                  width: 1.0,
+                                ),
+                        ),
+                        child: isSelected
+                            ? Center(
+                                child: Icon(
+                                  LucideIcons.check,
+                                  size: AppDimensions.iconSmall,
+                                  color: index == 0 ? colorScheme.onPrimary : colorScheme.onSurface,
+                                ),
+                              )
                             : null,
                       ),
-                    ),
-                  );
-                },
+                    );
+                  },
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
       actionsPadding: AppSpacing.paddingCard,
