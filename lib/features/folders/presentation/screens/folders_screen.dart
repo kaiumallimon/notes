@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../core/constants/app_dimensions.dart';
+import '../../../../core/constants/app_radius.dart';
 import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/strings/app_strings.dart';
 import '../../../../core/theme/motion_physics.dart';
@@ -16,8 +17,36 @@ import '../providers/folders_provider.dart';
 import '../widgets/add_edit_folder_bottom_sheet.dart';
 import '../widgets/folder_tile.dart';
 
-class FoldersScreen extends StatelessWidget {
+class FoldersScreen extends StatefulWidget {
   const FoldersScreen({super.key});
+
+  @override
+  State<FoldersScreen> createState() => _FoldersScreenState();
+}
+
+class _FoldersScreenState extends State<FoldersScreen> {
+  late final TextEditingController _searchController;
+  late final FocusNode _searchFocusNode;
+
+  @override
+  void initState() {
+    super.initState();
+    _searchController = TextEditingController();
+    _searchFocusNode = FocusNode();
+    _searchController.addListener(_onSearchChanged);
+  }
+
+  void _onSearchChanged() {
+    setState(() {});
+  }
+
+  @override
+  void dispose() {
+    _searchController.removeListener(_onSearchChanged);
+    _searchController.dispose();
+    _searchFocusNode.dispose();
+    super.dispose();
+  }
 
   Future<void> _showAddFolder(BuildContext context) async {
     final result = await AddEditFolderBottomSheet.show(context);
@@ -91,7 +120,22 @@ class FoldersScreen extends StatelessWidget {
     final folders = foldersProvider.folders;
     final selectedFolderId = notesProvider.selectedFolderId;
 
+    final query = _searchController.text.trim().toLowerCase();
+    final filteredFolders = query.isEmpty
+        ? folders
+        : folders.where((f) => f.name.toLowerCase().contains(query)).toList();
+    final showAllFolders = query.isEmpty || AppStrings.folderAllNotes.toLowerCase().contains(query);
+
     return Scaffold(
+      appBar: AppBar(
+        title: Text(
+          AppStrings.titleFolders,
+          style: theme.textTheme.titleLarge?.copyWith(
+            fontWeight: FontWeight.bold,
+            color: colorScheme.onSurface,
+          ),
+        ),
+      ),
       floatingActionButton: FloatingActionButton(
         shape: const CircleBorder(),
         onPressed: () {
@@ -104,70 +148,126 @@ class FoldersScreen extends StatelessWidget {
       body: CustomScrollView(
         physics: const SmoothMaterialScrollPhysics(),
         slivers: [
-          // 1. Material 3 SliverAppBar with Large Collapsible Title matching Notes & Tasks
-          SliverAppBar(
-            pinned: true,
-            toolbarHeight: AppDimensions.appBarHeight,
-            expandedHeight: AppDimensions.sliverAppBarExpandedHeight,
-            backgroundColor: colorScheme.surface,
-            scrolledUnderElevation: 2,
-            leading: IconButton(
-              icon: const Icon(Icons.arrow_back_rounded),
-              tooltip: AppStrings.tooltipBack,
-              onPressed: () {
-                AppHaptics.lightImpact();
-                context.pop();
-              },
+          // 1. Material 3 Search Bar (similar to Notes page)
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: AppSpacing.paddingScreenHorizontal,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  AppSpacing.gapH8,
+                  GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => _searchFocusNode.requestFocus(),
+                    child: Container(
+                      height: 48.0,
+                      decoration: BoxDecoration(
+                        color: colorScheme.surfaceContainerHigh,
+                        borderRadius: AppRadius.radiusFull,
+                      ),
+                      padding: const EdgeInsets.only(left: 16.0, right: 8.0),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          Icon(
+                            Icons.search_rounded,
+                            size: 22.0,
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                          const SizedBox(width: 12.0),
+                          Expanded(
+                            child: Theme(
+                              data: theme.copyWith(
+                                inputDecorationTheme: const InputDecorationTheme(
+                                  filled: false,
+                                  fillColor: Colors.transparent,
+                                ),
+                              ),
+                              child: TextField(
+                                focusNode: _searchFocusNode,
+                                controller: _searchController,
+                                textInputAction: TextInputAction.search,
+                                maxLines: 1,
+                                textAlignVertical: TextAlignVertical.center,
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  color: colorScheme.onSurface,
+                                ),
+                                decoration: InputDecoration(
+                                  hintText: AppStrings.searchFoldersHint,
+                                  hintStyle: theme.textTheme.bodyMedium?.copyWith(
+                                    color: colorScheme.outline,
+                                  ),
+                                  filled: false,
+                                  fillColor: Colors.transparent,
+                                  focusColor: Colors.transparent,
+                                  hoverColor: Colors.transparent,
+                                  isDense: true,
+                                  isCollapsed: true,
+                                  border: InputBorder.none,
+                                  enabledBorder: InputBorder.none,
+                                  focusedBorder: InputBorder.none,
+                                  errorBorder: InputBorder.none,
+                                  disabledBorder: InputBorder.none,
+                                  contentPadding: EdgeInsets.zero,
+                                ),
+                              ),
+                            ),
+                          ),
+                          if (_searchController.text.isNotEmpty)
+                            IconButton(
+                              icon: const Icon(Icons.close_rounded, size: AppDimensions.iconSmall),
+                              tooltip: AppStrings.actionClear,
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                              onPressed: () {
+                                AppHaptics.selectionClick();
+                                _searchController.clear();
+                              },
+                            )
+                          else
+                            const SizedBox(width: 8.0),
+                        ],
+                      ),
+                    ),
+                  ),
+                  AppSpacing.gapH16,
+                ],
+              ),
             ),
-            actions: [
-              IconButton(
-                icon: const Icon(Icons.create_new_folder_outlined, size: AppDimensions.iconStandard),
-                tooltip: AppStrings.actionAddFolder,
-                onPressed: () {
-                  AppHaptics.lightImpact();
-                  _showAddFolder(context);
-                },
-              ),
-              AppSpacing.gapW8,
-            ],
-            flexibleSpace: FlexibleSpaceBar(
-              titlePadding: const EdgeInsetsDirectional.only(
-                start: 56.0,
-                bottom: AppSpacing.space4,
-              ),
-              title: Text(
-                AppStrings.titleFolders,
-                style: theme.textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: colorScheme.onSurface,
+          ),
+
+          // 2. 'All Folders' option (when query matches)
+          if (showAllFolders) ...[
+            SliverPadding(
+              padding: AppSpacing.paddingScreenHorizontal,
+              sliver: SliverToBoxAdapter(
+                child: FolderTile(
+                  folder: null,
+                  noteCount: notesProvider.allActiveNotesCount,
+                  isSelected: selectedFolderId == null,
+                  onTap: () {
+                    AppHaptics.selectionClick();
+                    notesProvider.setSelectedFolder(null);
+                    foldersProvider.selectFolder(null);
+                    context.pop();
+                  },
                 ),
               ),
             ),
-          ),
+            const SliverToBoxAdapter(child: AppSpacing.gapH16),
+          ],
 
-          const SliverToBoxAdapter(child: AppSpacing.gapH8),
-
-          // 'All Folders' option
-          SliverPadding(
-            padding: AppSpacing.paddingScreenHorizontal,
-            sliver: SliverToBoxAdapter(
-              child: FolderTile(
-                folder: null,
-                noteCount: notesProvider.allActiveNotesCount,
-                isSelected: selectedFolderId == null,
-                onTap: () {
-                  AppHaptics.selectionClick();
-                  notesProvider.setSelectedFolder(null);
-                  foldersProvider.selectFolder(null);
-                  context.pop();
-                },
+          // 3. Search empty state / folder list
+          if (query.isNotEmpty && filteredFolders.isEmpty && !showAllFolders)
+            const SliverFillRemaining(
+              hasScrollBody: false,
+              child: EmptyNotesView(
+                icon: Icons.search_off_rounded,
+                title: AppStrings.emptySearchTitle,
+                subtitle: AppStrings.emptySearchSubtitle,
               ),
-            ),
-          ),
-
-          const SliverToBoxAdapter(child: AppSpacing.gapH16),
-
-          if (folders.isEmpty)
+            )
+          else if (folders.isEmpty)
             SliverFillRemaining(
               hasScrollBody: false,
               child: EmptyNotesView(
@@ -185,65 +285,67 @@ class FoldersScreen extends StatelessWidget {
               ),
             )
           else ...[
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.space4,
-                  vertical: AppSpacing.space2,
-                ),
-                child: Row(
-                  children: [
-                    Icon(Icons.folder_outlined, size: 14, color: colorScheme.primary),
-                    const SizedBox(width: 6),
-                    Text(
-                      'MY FOLDERS',
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        letterSpacing: 1.2,
-                        fontWeight: FontWeight.bold,
-                        color: colorScheme.primary,
+            if (filteredFolders.isNotEmpty) ...[
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.space4,
+                    vertical: AppSpacing.space2,
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.folder_outlined, size: 14, color: colorScheme.primary),
+                      const SizedBox(width: 6),
+                      Text(
+                        'MY FOLDERS',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          letterSpacing: 1.2,
+                          fontWeight: FontWeight.bold,
+                          color: colorScheme.primary,
+                        ),
                       ),
-                    ),
-                    const Spacer(),
-                    Text(
-                      '${folders.length}',
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: colorScheme.outline,
-                        fontWeight: FontWeight.bold,
+                      const Spacer(),
+                      Text(
+                        '${filteredFolders.length}',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: colorScheme.outline,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
-            ),
-            SliverPadding(
-              padding: AppSpacing.paddingScreenHorizontal,
-              sliver: SliverList.separated(
-                itemCount: folders.length,
-                separatorBuilder: (_, _) => AppSpacing.gapH8,
-                itemBuilder: (context, index) {
-                  final folder = folders[index];
-                  final noteCount = notesProvider.getNoteCountInFolder(folder.id);
-                  final isSelected = selectedFolderId == folder.id;
+              SliverPadding(
+                padding: AppSpacing.paddingScreenHorizontal,
+                sliver: SliverList.separated(
+                  itemCount: filteredFolders.length,
+                  separatorBuilder: (_, _) => AppSpacing.gapH8,
+                  itemBuilder: (context, index) {
+                    final folder = filteredFolders[index];
+                    final noteCount = notesProvider.getNoteCountInFolder(folder.id);
+                    final isSelected = selectedFolderId == folder.id;
 
-                  return FolderTile(
-                    folder: folder,
-                    noteCount: noteCount,
-                    isSelected: isSelected,
-                    onTap: () {
-                      AppHaptics.selectionClick();
-                      notesProvider.setSelectedFolder(folder.id);
-                      foldersProvider.selectFolder(folder.id);
-                      context.pop();
-                    },
-                    onEdit: () => _showEditFolder(context, folder),
-                    onDelete: () => _confirmDeleteFolder(context, folder),
-                  );
-                },
+                    return FolderTile(
+                      folder: folder,
+                      noteCount: noteCount,
+                      isSelected: isSelected,
+                      onTap: () {
+                        AppHaptics.selectionClick();
+                        notesProvider.setSelectedFolder(folder.id);
+                        foldersProvider.selectFolder(folder.id);
+                        context.pop();
+                      },
+                      onEdit: () => _showEditFolder(context, folder),
+                      onDelete: () => _confirmDeleteFolder(context, folder),
+                    );
+                  },
+                ),
               ),
-            ),
+            ],
           ],
 
-          const SliverToBoxAdapter(child: AppSpacing.gapH48),
+          const SliverToBoxAdapter(child: SizedBox(height: 80.0)),
         ],
       ),
     );

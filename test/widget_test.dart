@@ -554,7 +554,7 @@ void main() {
       expect(find.text(AppStrings.actionAddFolder), findsWidgets);
 
       // Enter folder name and tap confirm
-      await tester.enterText(find.byType(TextField), 'Work');
+      await tester.enterText(find.widgetWithText(TextField, AppStrings.folderNameHint), 'Work');
       await tester.tap(find.text(AppStrings.actionConfirm));
       await tester.pumpAndSettle();
 
@@ -1570,9 +1570,10 @@ void main() {
       expect(createdResult!['colorIndex'], 0);
     });
 
-    testWidgets('FoldersScreen renders with SliverAppBar, large title, and zero-border cards', (tester) async {
+    testWidgets('FoldersScreen renders with default AppBar, search bar, and zero-border cards', (tester) async {
       final fakeFolderRepo = _FakeFolderRepository([
         FolderEntity(id: 'f-work', name: 'Work Project', createdAt: DateTime.now()),
+        FolderEntity(id: 'f-personal', name: 'Personal Stuff', createdAt: DateTime.now()),
       ]);
       final fakeNotesRepo = _FakeNoteRepository([
         NoteEntity(
@@ -1615,18 +1616,45 @@ void main() {
 
       await tester.pumpAndSettle();
 
-      // Verify SliverAppBar with title
-      expect(find.byType(SliverAppBar), findsOneWidget);
+      // Verify default AppBar with title and NO SliverAppBar
+      expect(find.byType(AppBar), findsOneWidget);
+      expect(find.byType(SliverAppBar), findsNothing);
       expect(find.text(AppStrings.titleFolders), findsOneWidget);
 
-      // Verify All Folders and custom folder exist
+      // Verify AppBar has NO duplicate add folder action button
+      final appBarFinder = find.byType(AppBar);
+      final appBar = tester.widget<AppBar>(appBarFinder);
+      expect(appBar.actions, isNull);
+
+      // Verify FAB is present
+      expect(find.byType(FloatingActionButton), findsOneWidget);
+
+      // Verify Search bar is present
+      final searchFieldFinder = find.widgetWithText(TextField, AppStrings.searchFoldersHint);
+      expect(searchFieldFinder, findsOneWidget);
+
+      // Verify All Folders and custom folders exist
       expect(find.text(AppStrings.folderAllNotes), findsOneWidget);
       expect(find.text('Work Project'), findsOneWidget);
-      expect(find.text('1 note'), findsNWidgets(2));
+      expect(find.text('Personal Stuff'), findsOneWidget);
+
+      // Test Search bar filters folders reactively
+      await tester.enterText(searchFieldFinder, 'Personal');
+      await tester.pumpAndSettle();
+
+      expect(find.text('Personal Stuff'), findsOneWidget);
+      expect(find.text('Work Project'), findsNothing);
+
+      // Clear search
+      await tester.enterText(searchFieldFinder, '');
+      await tester.pumpAndSettle();
+
+      expect(find.text('Work Project'), findsOneWidget);
+      expect(find.text('Personal Stuff'), findsOneWidget);
 
       // Verify all Cards have BorderSide.none
       final cardFinders = find.byType(Card);
-      expect(cardFinders, findsNWidgets(2)); // 'All Folders' and 'Work Project'
+      expect(cardFinders, findsNWidgets(3)); // 'All Folders', 'Work Project', 'Personal Stuff'
       for (final element in cardFinders.evaluate()) {
         final card = element.widget as Card;
         final shape = card.shape as RoundedRectangleBorder;
