@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:notes/core/widgets/app_more_menu.dart';
 import 'package:notes/core/widgets/app_segmented_button.dart';
 import 'package:notes/core/constants/app_dimensions.dart';
 import 'package:notes/core/constants/app_elevations.dart';
@@ -10,6 +11,14 @@ import 'package:notes/core/strings/app_strings.dart';
 import 'package:notes/core/theme/motion_physics.dart';
 import 'package:notes/features/notes/data/models/note_model.dart';
 import 'package:notes/features/notes/domain/entities/note_entity.dart';
+import 'package:notes/features/tasks/data/models/task_model.dart';
+import 'package:notes/features/tasks/domain/entities/task_entity.dart';
+import 'package:notes/features/tasks/domain/repositories/task_repository.dart';
+import 'package:notes/features/tasks/domain/usecases/delete_task_usecase.dart';
+import 'package:notes/features/tasks/domain/usecases/get_tasks_usecase.dart';
+import 'package:notes/features/tasks/domain/usecases/save_task_usecase.dart';
+import 'package:notes/features/tasks/domain/usecases/toggle_task_done_usecase.dart';
+import 'package:notes/features/tasks/presentation/providers/tasks_provider.dart';
 
 void main() {
   group('Material 3 Design Tokens Validation', () {
@@ -102,13 +111,92 @@ void main() {
       expect(reconstructedEntity.title, entity.title);
       expect(reconstructedEntity.tags, entity.tags);
     });
+
+    test('TaskModel serialization without code generator is lossless', () {
+      final now = DateTime.now();
+      final entity = TaskEntity(
+        id: 'task-101',
+        title: 'Material 3 Tasks Feature',
+        description: 'Complete task management in clean architecture',
+        isDone: false,
+        createdAt: now,
+      );
+
+      final model = TaskModel.fromEntity(entity);
+      expect(model.id, entity.id);
+      expect(model.title, entity.title);
+      expect(model.description, entity.description);
+      expect(model.isDone, isFalse);
+
+      final reconstructed = model.toEntity();
+      expect(reconstructed.id, entity.id);
+      expect(reconstructed.title, entity.title);
+      expect(reconstructed.isDone, entity.isDone);
+    });
   });
 
   group('Strings Centralization Validation', () {
     test('Strings Centralization contains navigation labels', () {
       expect(AppStrings.navNotes, 'Notes');
+      expect(AppStrings.navTasks, 'Tasks');
       expect(AppStrings.navArchive, 'Archive');
       expect(AppStrings.navSettings, 'Settings');
+    });
+  });
+
+  group('Tasks Provider Ordering Tests', () {
+    test('Upcoming tasks sorted descending, done tasks moved to bottom sorted descending', () async {
+      final fakeRepo = _FakeTaskRepository([
+        TaskEntity(
+          id: '1',
+          title: 'Older upcoming task',
+          isDone: false,
+          createdAt: DateTime(2026, 1, 1),
+        ),
+        TaskEntity(
+          id: '2',
+          title: 'Done task older',
+          isDone: true,
+          createdAt: DateTime(2026, 1, 2),
+          completedAt: DateTime(2026, 1, 3),
+        ),
+        TaskEntity(
+          id: '3',
+          title: 'Newer upcoming task',
+          isDone: false,
+          createdAt: DateTime(2026, 1, 5),
+        ),
+        TaskEntity(
+          id: '4',
+          title: 'Done task newer',
+          isDone: true,
+          createdAt: DateTime(2026, 1, 4),
+          completedAt: DateTime(2026, 1, 6),
+        ),
+      ]);
+
+      final provider = TasksProvider(
+        GetTasksUseCase(fakeRepo),
+        SaveTaskUseCase(fakeRepo),
+        DeleteTaskUseCase(fakeRepo),
+        ToggleTaskDoneUseCase(fakeRepo),
+      );
+
+      await provider.loadTasks();
+
+      // Upcoming tasks: '3' (Jan 5) then '1' (Jan 1)
+      expect(provider.upcomingTasks.length, 2);
+      expect(provider.upcomingTasks[0].id, '3');
+      expect(provider.upcomingTasks[1].id, '1');
+
+      // Done tasks: '4' (completed Jan 6) then '2' (completed Jan 3)
+      expect(provider.doneTasks.length, 2);
+      expect(provider.doneTasks[0].id, '4');
+      expect(provider.doneTasks[1].id, '2');
+
+      // Combined sorted: Upcoming first, then done at bottom
+      final allSorted = provider.allTasksSorted;
+      expect(allSorted.map((t) => t.id).toList(), ['3', '1', '4', '2']);
     });
   });
 
@@ -260,4 +348,77 @@ void main() {
       expect(controller.offset, 0.0);
     });
   });
+
+  group('AppMoreMenu Widget Tests', () {
+    testWidgets('shows Archive and Settings in popup menu', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            appBar: AppBar(
+              actions: const [
+                AppMoreMenu(),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      // Tap three-dot more menu
+      await tester.tap(find.byType(AppMoreMenu));
+      await tester.pumpAndSettle();
+
+      expect(find.text(AppStrings.titleArchive), findsOneWidget);
+      expect(find.text(AppStrings.titleSettings), findsOneWidget);
+    });
+  });
+}
+
+class _FakeTaskRepository implements TaskRepository {
+  final List<TaskEntity> _tasks;
+
+  _FakeTaskRepository(List<TaskEntity> initial) : _tasks = List.from(initial);
+
+  @override
+  Future<List<TaskEntity>> getTasks() async => List.unmodifiable(_tasks);
+
+  @override
+  Future<TaskEntity?> getTaskById(String id) async {
+    try {
+      return _tasks.firstWhere((t) => t.id == id);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
+  Future<void> saveTask(TaskEntity task) async {
+    final idx = _tasks.indexWhere((t) => t.id == task.id);
+    if (idx >= 0) {
+      _tasks[idx] = task;
+    } else {
+      _tasks.add(task);
+    }
+  }
+
+  @override
+  Future<void> deleteTask(String id) async {
+    _tasks.removeWhere((t) => t.id == id);
+  }
+
+  @override
+  Future<void> toggleTaskDone(String id) async {
+    final idx = _tasks.indexWhere((t) => t.id == id);
+    if (idx >= 0) {
+      final task = _tasks[idx];
+      _tasks[idx] = task.copyWith(
+        isDone: !task.isDone,
+        completedAt: !task.isDone ? DateTime.now() : null,
+      );
+    }
+  }
+
+  @override
+  Future<void> clearAll() async {
+    _tasks.clear();
+  }
 }

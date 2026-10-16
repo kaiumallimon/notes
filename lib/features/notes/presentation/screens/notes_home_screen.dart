@@ -7,6 +7,7 @@ import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/strings/app_strings.dart';
+import '../../../../core/widgets/app_more_menu.dart';
 import '../../../settings/presentation/providers/settings_provider.dart';
 import '../providers/notes_provider.dart';
 import '../widgets/empty_notes_view.dart';
@@ -91,6 +92,7 @@ class NotesHomeScreen extends StatelessWidget {
           tooltip: AppStrings.tooltipToggleLayout,
           onPressed: () => settings.toggleGridView(),
         ),
+        const AppMoreMenu(),
         AppSpacing.gapW8,
       ],
     );

@@ -4,10 +4,10 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/constants/app_breakpoints.dart';
 import '../../../../core/constants/app_dimensions.dart';
-import '../../../../core/constants/app_motion.dart';
 import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/strings/app_strings.dart';
+import '../../../tasks/presentation/widgets/add_task_bottom_sheet.dart';
 
 class AppNavigationShell extends StatelessWidget {
   final StatefulNavigationShell navigationShell;
@@ -24,10 +24,18 @@ class AppNavigationShell extends StatelessWidget {
     );
   }
 
+  void _onFabPressed(BuildContext context) {
+    if (navigationShell.currentIndex == 0) {
+      context.push(AppRoutes.editor);
+    } else {
+      AddTaskBottomSheet.show(context);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final isCompact = AppBreakpoints.isCompact(context);
-    final showFab = navigationShell.currentIndex == 0;
+    final isNotesTab = navigationShell.currentIndex == 0;
 
     if (isCompact) {
       return Scaffold(
@@ -41,26 +49,15 @@ class AppNavigationShell extends StatelessWidget {
               label: AppStrings.navNotes,
             ),
             NavigationDestination(
-              icon: Icon(LucideIcons.archive, size: AppDimensions.iconStandard),
-              label: AppStrings.navArchive,
-            ),
-            NavigationDestination(
-              icon: Icon(LucideIcons.settings, size: AppDimensions.iconStandard),
-              label: AppStrings.navSettings,
+              icon: Icon(LucideIcons.checkSquare, size: AppDimensions.iconStandard),
+              label: AppStrings.navTasks,
             ),
           ],
         ),
-        floatingActionButton: AnimatedScale(
-          scale: showFab ? 1.0 : 0.0,
-          duration: AppMotion.shortTransition,
-          curve: AppMotion.emphasized,
-          child: showFab
-              ? FloatingActionButton(
-                  onPressed: () => context.push(AppRoutes.editor),
-                  tooltip: AppStrings.tooltipNewNote,
-                  child: const Icon(LucideIcons.plus, size: AppDimensions.iconStandard),
-                )
-              : const SizedBox.shrink(),
+        floatingActionButton: FloatingActionButton(
+          onPressed: () => _onFabPressed(context),
+          tooltip: isNotesTab ? AppStrings.tooltipNewNote : AppStrings.tooltipNewTask,
+          child: const Icon(LucideIcons.plus, size: AppDimensions.iconStandard),
         ),
       );
     }
@@ -76,8 +73,8 @@ class AppNavigationShell extends StatelessWidget {
             leading: Padding(
               padding: const EdgeInsets.only(bottom: AppSpacing.space4),
               child: FloatingActionButton(
-                onPressed: () => context.push(AppRoutes.editor),
-                tooltip: AppStrings.tooltipNewNote,
+                onPressed: () => _onFabPressed(context),
+                tooltip: isNotesTab ? AppStrings.tooltipNewNote : AppStrings.tooltipNewTask,
                 elevation: 0,
                 child: const Icon(LucideIcons.plus, size: AppDimensions.iconStandard),
               ),
@@ -88,12 +85,8 @@ class AppNavigationShell extends StatelessWidget {
                 label: Text(AppStrings.navNotes),
               ),
               NavigationRailDestination(
-                icon: Icon(LucideIcons.archive, size: AppDimensions.iconStandard),
-                label: Text(AppStrings.navArchive),
-              ),
-              NavigationRailDestination(
-                icon: Icon(LucideIcons.settings, size: AppDimensions.iconStandard),
-                label: Text(AppStrings.navSettings),
+                icon: Icon(LucideIcons.checkSquare, size: AppDimensions.iconStandard),
+                label: Text(AppStrings.navTasks),
               ),
             ],
           ),

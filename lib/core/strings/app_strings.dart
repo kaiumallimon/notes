@@ -7,12 +7,14 @@ abstract final class AppStrings {
 
   // Navigation Destinations
   static const String navNotes = 'Notes';
+  static const String navTasks = 'Tasks';
   static const String navArchive = 'Archive';
   static const String navSearch = 'Search';
   static const String navSettings = 'Settings';
 
   // Screen Titles
   static const String titleNotes = 'All Notes';
+  static const String titleTasks = 'Tasks';
   static const String titleArchive = 'Archived Notes';
   static const String titleSearch = 'Search Notes';
   static const String titleSettings = 'Settings';
@@ -24,6 +26,9 @@ abstract final class AppStrings {
   static const String noteContentHint = 'Type your note here...';
   static const String searchHint = 'Search your notes, tags...';
   static const String addTagHint = 'Add tag...';
+  static const String taskTitleHint = 'What needs to be done?';
+  static const String taskDescriptionHint = 'Add details (optional)';
+  static const String taskDueDate = 'Due date';
 
   // Actions
   static const String actionSave = 'Save';
@@ -41,6 +46,8 @@ abstract final class AppStrings {
   static const String actionDiscard = 'Discard';
   static const String actionUndo = 'Undo';
   static const String actionClose = 'Close';
+  static const String actionAddTask = 'Add Task';
+  static const String actionEditTask = 'Edit Task';
 
   // Filter Chips & Categories
   static const String filterAll = 'All';
@@ -51,6 +58,8 @@ abstract final class AppStrings {
   // Note Metadata & Badges
   static const String sectionPinned = 'Pinned';
   static const String sectionOthers = 'Others';
+  static const String sectionUpcoming = 'Upcoming';
+  static const String sectionCompleted = 'Completed';
   static const String editedPrefix = 'Edited ';
   static const String createdPrefix = 'Created ';
   static const String untitled = 'Untitled';
@@ -59,6 +68,8 @@ abstract final class AppStrings {
   // Empty States
   static const String emptyNotesTitle = 'Capture your thoughts';
   static const String emptyNotesSubtitle = 'Tap the create button to write your first note.';
+  static const String emptyTasksTitle = 'No tasks yet';
+  static const String emptyTasksSubtitle = 'Stay organized by adding your first task.';
   static const String emptyArchiveTitle = 'Archive is empty';
   static const String emptyArchiveSubtitle = 'Notes you archive will appear safely here.';
   static const String emptySearchTitle = 'No matching notes';
@@ -91,6 +102,9 @@ abstract final class AppStrings {
   static const String dialogDeleteTitle = 'Delete this note?';
   static const String dialogDeleteMessage =
       'This note will be permanently removed. This action cannot be undone.';
+  static const String dialogDeleteTaskTitle = 'Delete this task?';
+  static const String dialogDeleteTaskMessage =
+      'This task will be permanently removed. This action cannot be undone.';
   static const String dialogDiscardTitle = 'Discard changes?';
   static const String dialogDiscardMessage =
       'You have unsaved changes in this note. Are you sure you want to discard them?';
@@ -102,20 +116,26 @@ abstract final class AppStrings {
   static const String snackbarNoteRestored = 'Note restored from archive';
   static const String snackbarNotePinned = 'Note pinned to top';
   static const String snackbarNoteUnpinned = 'Note unpinned';
+  static const String snackbarTaskDeleted = 'Task deleted';
+  static const String snackbarTaskCompleted = 'Task marked as completed';
 
   // Errors & Failures
   static const String errorGeneric = 'An unexpected error occurred. Please try again.';
   static const String errorDatabase = 'Failed to access local database.';
   static const String errorNoteNotFound = 'The requested note could not be found.';
   static const String errorEmptyNote = 'Cannot save a completely empty note.';
+  static const String errorEmptyTask = 'Task title cannot be empty.';
 
   // Tooltips
   static const String tooltipNewNote = 'Create new note';
+  static const String tooltipNewTask = 'Add new task';
+  static const String tooltipMore = 'More options';
   static const String tooltipSearch = 'Search notes';
   static const String tooltipToggleLayout = 'Switch layout mode';
   static const String tooltipPin = 'Pin note';
-  static const String tooltipArchive = 'Archive note';
-  static const String tooltipDelete = 'Delete note';
+  static const String tooltipArchive = 'Archive';
+  static const String tooltipSettings = 'Settings';
+  static const String tooltipDelete = 'Delete';
   static const String tooltipColorPicker = 'Change note color';
   static const String tooltipBack = 'Go back';
 }

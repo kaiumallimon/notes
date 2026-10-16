@@ -2,6 +2,7 @@
 abstract final class AppKeys {
   // Hive Boxes
   static const String notesBoxName = 'app_notes_box_v1';
+  static const String tasksBoxName = 'app_tasks_box_v1';
 
   // Shared Preferences Keys
   static const String themeModeKey = 'pref_theme_mode';

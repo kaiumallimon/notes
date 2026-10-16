@@ -3,6 +3,9 @@ abstract final class AppRoutes {
   static const String notes = '/';
   static const String notesName = 'notes';
 
+  static const String tasks = '/tasks';
+  static const String tasksName = 'tasks';
+
   static const String editor = '/editor';
   static const String editorName = 'editor';
 

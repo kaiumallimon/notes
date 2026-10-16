@@ -8,6 +8,7 @@ import 'core/theme/app_theme.dart';
 import 'core/theme/dynamic_color_service.dart';
 import 'features/notes/presentation/providers/notes_provider.dart';
 import 'features/settings/presentation/providers/settings_provider.dart';
+import 'features/tasks/presentation/providers/tasks_provider.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -30,6 +31,9 @@ class NotesApp extends StatelessWidget {
         ),
         ChangeNotifierProvider<NotesProvider>(
           create: (_) => sl<NotesProvider>(),
+        ),
+        ChangeNotifierProvider<TasksProvider>(
+          create: (_) => sl<TasksProvider>(),
         ),
         ChangeNotifierProvider<DynamicColorService>.value(
           value: sl<DynamicColorService>(),
