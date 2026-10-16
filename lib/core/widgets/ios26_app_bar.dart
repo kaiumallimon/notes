@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -28,20 +29,13 @@ class IOS26AppBarAction {
   });
 }
 
-enum _IOS26AppBarSlot {
-  leading,
-  title,
-  actions,
-}
+enum _IOS26AppBarSlot { leading, title, actions }
 
 class _IOS26AppBarDelegate extends MultiChildLayoutDelegate {
   final bool shouldCenter;
   final double spacing;
 
-  _IOS26AppBarDelegate({
-    required this.shouldCenter,
-    this.spacing = 10.0,
-  });
+  _IOS26AppBarDelegate({required this.shouldCenter, this.spacing = 10.0});
 
   @override
   void performLayout(Size size) {
@@ -53,10 +47,7 @@ class _IOS26AppBarDelegate extends MultiChildLayoutDelegate {
       );
       final leadingSize = layoutChild(_IOS26AppBarSlot.leading, leadingConstraints);
       leadingWidth = leadingSize.width;
-      positionChild(
-        _IOS26AppBarSlot.leading,
-        Offset(0, (size.height - leadingSize.height) / 2),
-      );
+      positionChild(_IOS26AppBarSlot.leading, Offset(0, (size.height - leadingSize.height) / 2));
     }
 
     double actionsWidth = 0.0;
@@ -85,10 +76,7 @@ class _IOS26AppBarDelegate extends MultiChildLayoutDelegate {
         // Horizontally center the title relative to the overall app bar
         final double screenCenterX = (size.width - titleSize.width) / 2;
         // Clamp so title never overlaps leading on left or actions on right
-        titleX = screenCenterX.clamp(
-          leftBound,
-          math.max(leftBound, rightBound - titleSize.width),
-        );
+        titleX = screenCenterX.clamp(leftBound, math.max(leftBound, rightBound - titleSize.width));
       } else {
         titleX = leftBound;
       }
@@ -100,8 +88,7 @@ class _IOS26AppBarDelegate extends MultiChildLayoutDelegate {
 
   @override
   bool shouldRelayout(_IOS26AppBarDelegate oldDelegate) {
-    return oldDelegate.shouldCenter != shouldCenter ||
-        oldDelegate.spacing != spacing;
+    return oldDelegate.shouldCenter != shouldCenter || oldDelegate.spacing != spacing;
   }
 }
 
@@ -172,20 +159,17 @@ class IOS26AppBar extends StatelessWidget implements PreferredSizeWidget {
       child: SafeArea(
         bottom: false,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.space4, vertical: AppSpacing.space1),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.space4,
+            vertical: AppSpacing.space1,
+          ),
           child: SizedBox(
             height: 46,
             child: CustomMultiChildLayout(
-              delegate: _IOS26AppBarDelegate(
-                shouldCenter: shouldCenter,
-                spacing: 10.0,
-              ),
+              delegate: _IOS26AppBarDelegate(shouldCenter: shouldCenter, spacing: 10.0),
               children: [
                 if (effectiveLeading != null)
-                  LayoutId(
-                    id: _IOS26AppBarSlot.leading,
-                    child: effectiveLeading,
-                  ),
+                  LayoutId(id: _IOS26AppBarSlot.leading, child: effectiveLeading),
                 LayoutId(
                   id: _IOS26AppBarSlot.title,
                   child: _buildTitle(context, colorScheme, isDark, shouldCenter),
@@ -213,9 +197,9 @@ class IOS26AppBar extends StatelessWidget implements PreferredSizeWidget {
       return titleWidget!;
     }
 
-    final defaultStyle = GoogleFonts.youngSerif(
+    final defaultStyle = GoogleFonts.inter(
       fontSize: shouldCenter ? 20 : 21,
-      fontWeight: FontWeight.w400,
+      fontWeight: FontWeight.w500,
       color: colorScheme.onSurface,
       letterSpacing: -0.3,
     );
@@ -332,11 +316,13 @@ class IOS26AppBar extends StatelessWidget implements PreferredSizeWidget {
                     ],
                   ),
                   child: Center(
-                    child: action.customWidget ??
+                    child:
+                        action.customWidget ??
                         Icon(
                           action.icon,
                           size: AppDimensions.iconSmall,
-                          color: action.color ??
+                          color:
+                              action.color ??
                               (action.isDestructive
                                   ? const Color(0xFFFF453A)
                                   : colorScheme.onSurface),
@@ -361,10 +347,7 @@ class IOS26AppBar extends StatelessWidget implements PreferredSizeWidget {
                       width: 1,
                     ),
                   ),
-                  constraints: const BoxConstraints(
-                    minWidth: 14,
-                    minHeight: 14,
-                  ),
+                  constraints: const BoxConstraints(minWidth: 14, minHeight: 14),
                   child: Text(
                     action.badgeCount! > 99 ? '99+' : '${action.badgeCount}',
                     textAlign: TextAlign.center,
