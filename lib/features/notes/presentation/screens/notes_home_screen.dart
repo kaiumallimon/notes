@@ -117,55 +117,62 @@ class _NotesHomeScreenState extends State<NotesHomeScreen> {
                 children: [
                   AppSpacing.gapH8,
 
-                  // Material 3 Search TextField
-                  TextField(
-                    controller: _searchController,
-                    onChanged: notesProvider.setSearchQuery,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: colorScheme.onSurface,
+                  // Material 3 Search Bar (no borders, compact icon-to-text spacing)
+                  Container(
+                    height: 48.0,
+                    decoration: BoxDecoration(
+                      color: colorScheme.surfaceContainerHigh,
+                      borderRadius: AppRadius.radiusFull,
                     ),
-                    decoration: InputDecoration(
-                      hintText: AppStrings.searchHint,
-                      hintStyle: theme.textTheme.bodyMedium?.copyWith(
-                        color: colorScheme.outline,
+                    alignment: Alignment.center,
+                    child: TextField(
+                      controller: _searchController,
+                      onChanged: notesProvider.setSearchQuery,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: colorScheme.onSurface,
                       ),
-                      prefixIcon: Icon(
-                        Icons.search_rounded,
-                        size: AppDimensions.iconSmall,
-                        color: colorScheme.onSurfaceVariant,
-                      ),
-                      suffixIcon: _searchController.text.isNotEmpty
-                          ? IconButton(
-                              icon: const Icon(Icons.close_rounded, size: AppDimensions.iconSmall),
-                              tooltip: AppStrings.actionClear,
-                              onPressed: () {
-                                AppHaptics.selectionClick();
-                                _searchController.clear();
-                                notesProvider.setSearchQuery('');
-                              },
-                            )
-                          : null,
-                      filled: true,
-                      fillColor: colorScheme.surfaceContainerHigh,
-                      isDense: true,
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.space4,
-                        vertical: AppSpacing.space3,
-                      ),
-                      border: const OutlineInputBorder(
-                        borderRadius: AppRadius.radiusFull,
-                        borderSide: BorderSide.none,
-                      ),
-                      enabledBorder: const OutlineInputBorder(
-                        borderRadius: AppRadius.radiusFull,
-                        borderSide: BorderSide.none,
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: AppRadius.radiusFull,
-                        borderSide: BorderSide(
-                          color: colorScheme.primary,
-                          width: 1.5,
+                      decoration: InputDecoration(
+                        hintText: AppStrings.searchHint,
+                        hintStyle: theme.textTheme.bodyMedium?.copyWith(
+                          color: colorScheme.outline,
                         ),
+                        prefixIcon: Padding(
+                          padding: const EdgeInsets.only(left: 14.0, right: 8.0),
+                          child: Icon(
+                            Icons.search_rounded,
+                            size: AppDimensions.iconStandard,
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                        prefixIconConstraints: const BoxConstraints(
+                          minWidth: 42,
+                          minHeight: 48,
+                        ),
+                        suffixIcon: _searchController.text.isNotEmpty
+                            ? IconButton(
+                                icon: const Icon(Icons.close_rounded, size: AppDimensions.iconSmall),
+                                tooltip: AppStrings.actionClear,
+                                padding: EdgeInsets.zero,
+                                constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+                                onPressed: () {
+                                  AppHaptics.selectionClick();
+                                  _searchController.clear();
+                                  notesProvider.setSearchQuery('');
+                                },
+                              )
+                            : null,
+                        suffixIconConstraints: const BoxConstraints(
+                          minWidth: 40,
+                          minHeight: 48,
+                        ),
+                        border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        errorBorder: InputBorder.none,
+                        disabledBorder: InputBorder.none,
+                        filled: false,
+                        isDense: true,
+                        contentPadding: const EdgeInsets.symmetric(vertical: 12.0),
                       ),
                     ),
                   ),

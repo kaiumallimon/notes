@@ -25,7 +25,7 @@ abstract final class AppStrings {
   // Placeholders & Inputs
   static const String noteTitleHint = 'Title';
   static const String noteContentHint = 'Type your note here...';
-  static const String searchHint = 'Search your notes, tags...';
+  static const String searchHint = 'Search your notes...';
   static const String addTagHint = 'Add tag...';
   static const String taskTitleHint = 'What needs to be done?';
   static const String taskDescriptionHint = 'Add details (optional)';
