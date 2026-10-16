@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 
 /// Material 3 physics and smooth scroll behaviors.
-class SmoothMaterialScrollPhysics extends BouncingScrollPhysics {
+///
+/// Adapts cleanly to platform scroll behaviors (clamping with Material 3 stretch
+/// overscroll on Android, critically-damped spring on iOS), and ensures
+/// content is always interactive without unbounded oscillations or empty-state voids.
+class SmoothMaterialScrollPhysics extends ScrollPhysics {
   const SmoothMaterialScrollPhysics({super.parent});
 
   @override
@@ -10,10 +14,13 @@ class SmoothMaterialScrollPhysics extends BouncingScrollPhysics {
   }
 
   @override
-  SpringDescription get spring => const SpringDescription(
-        mass: 70,
-        stiffness: 100,
-        damping: 1.0,
+  bool shouldAcceptUserOffset(ScrollMetrics position) => true;
+
+  @override
+  SpringDescription get spring => SpringDescription.withDampingRatio(
+        mass: 0.5,
+        stiffness: 100.0,
+        ratio: 1.1,
       );
 }
 

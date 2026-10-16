@@ -7,6 +7,7 @@ import 'package:notes/core/constants/app_motion.dart';
 import 'package:notes/core/constants/app_radius.dart';
 import 'package:notes/core/constants/app_spacing.dart';
 import 'package:notes/core/strings/app_strings.dart';
+import 'package:notes/core/theme/motion_physics.dart';
 import 'package:notes/features/notes/data/models/note_model.dart';
 import 'package:notes/features/notes/domain/entities/note_entity.dart';
 
@@ -192,6 +193,71 @@ void main() {
       await tester.pumpAndSettle();
       positioned = tester.widget(find.byType(AnimatedPositioned));
       expect(positioned.left, greaterThan(0.0));
+    });
+  });
+
+  group('SmoothMaterialScrollPhysics Tests', () {
+    testWidgets('adapts to Android clamping without auto-oscillation', (tester) async {
+      final controller = ScrollController();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(platform: TargetPlatform.android, useMaterial3: true),
+          home: Scaffold(
+            body: CustomScrollView(
+              controller: controller,
+              physics: const SmoothMaterialScrollPhysics(),
+              slivers: [
+                SliverToBoxAdapter(
+                  child: Container(height: 1000, color: Colors.blue),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      expect(controller.offset, 0.0);
+
+      // Fling down
+      await tester.fling(find.byType(CustomScrollView), const Offset(0, 500), 1000);
+      await tester.pump();
+
+      // On Android with M3, offset clamps at 0.0 without infinite bounce
+      expect(controller.offset, 0.0);
+
+      for (int i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(controller.offset, 0.0);
+      }
+    });
+
+    testWidgets('adapts to iOS bouncing with critically-damped settling', (tester) async {
+      final controller = ScrollController();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(platform: TargetPlatform.iOS, useMaterial3: true),
+          home: Scaffold(
+            body: CustomScrollView(
+              controller: controller,
+              physics: const SmoothMaterialScrollPhysics(),
+              slivers: [
+                SliverToBoxAdapter(
+                  child: Container(height: 1000, color: Colors.blue),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      expect(controller.offset, 0.0);
+
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, 80));
+      await tester.pump();
+      expect(controller.offset, lessThan(0.0));
+
+      await tester.pumpAndSettle();
+      expect(controller.offset, 0.0);
     });
   });
 }
