@@ -124,7 +124,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                 backgroundColor: backgroundColor,
                 showBack: true,
                 onBack: _handleSaveAndExit,
-                title: editor.isNew ? AppStrings.editorTitleNew : AppStrings.editorTitleEdit,
+                title: editor.isNew ? AppStrings.titleNewNote : AppStrings.titleEditNote,
                 actions: [
                   IOS26AppBarAction(
                     icon: LucideIcons.pin,
