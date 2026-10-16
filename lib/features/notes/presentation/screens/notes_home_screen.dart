@@ -70,6 +70,7 @@ class _NotesHomeScreenState extends State<NotesHomeScreen> {
           // 1. Material 3 SliverAppBar with Large Collapsible Title
           SliverAppBar(
             pinned: true,
+            toolbarHeight: AppDimensions.appBarHeight,
             expandedHeight: AppDimensions.sliverAppBarExpandedHeight,
             backgroundColor: colorScheme.surface,
             scrolledUnderElevation: 2,
@@ -87,8 +88,8 @@ class _NotesHomeScreenState extends State<NotesHomeScreen> {
               AppSpacing.gapW8,
             ],
             flexibleSpace: FlexibleSpaceBar(
-              titlePadding: const EdgeInsets.only(
-                left: AppSpacing.space4,
+              titlePadding: const EdgeInsetsDirectional.only(
+                start: AppSpacing.space4,
                 bottom: AppSpacing.space4,
               ),
               title: Text(

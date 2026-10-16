@@ -34,7 +34,9 @@ abstract final class AppDimensions {
   static const double cardMinHeight = 80.0;
   static const double cardMaxCompactHeight = 120.0;
   static const double cardMaxHeight = 280.0;
-  static const double sliverAppBarExpandedHeight = 120.0;
+  // App Bars & Navigation
+  static const double appBarHeight = 64.0;
+  static const double sliverAppBarExpandedHeight = 132.0;
 
   // Menus, Dialogs & Sheets
   static const double popupMenuMinWidth = 180.0;

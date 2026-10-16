@@ -125,6 +125,7 @@ abstract final class AppTheme {
         elevation: AppElevations.level0,
         scrolledUnderElevation: AppElevations.level1,
         centerTitle: false,
+        toolbarHeight: AppDimensions.appBarHeight,
         titleTextStyle: textTheme.titleLarge?.copyWith(
           color: scheme.onSurface,
           fontWeight: FontWeight.w600,

@@ -9,6 +9,7 @@ import 'package:notes/core/constants/app_motion.dart';
 import 'package:notes/core/constants/app_radius.dart';
 import 'package:notes/core/constants/app_spacing.dart';
 import 'package:notes/core/strings/app_strings.dart';
+import 'package:notes/core/theme/app_theme.dart';
 import 'package:notes/core/theme/motion_physics.dart';
 import 'package:notes/core/utils/date_formatter.dart';
 import 'package:notes/features/folders/data/models/folder_model.dart';
@@ -60,6 +61,8 @@ void main() {
       expect(AppDimensions.fabStandard, 56.0);
       expect(AppDimensions.navigationBarHeight, 80.0);
       expect(AppDimensions.standardChipHeight, 32.0);
+      expect(AppDimensions.appBarHeight, 64.0);
+      expect(AppDimensions.sliverAppBarExpandedHeight, 132.0);
     });
 
     test('Shape tokens follow M3 radii specifications', () {
@@ -607,6 +610,17 @@ void main() {
       final morningTime = DateTime(2026, 10, 15, 9, 5);
       final formattedMorning = DateFormatter.formatDetailDateTime(morningTime);
       expect(formattedMorning, equals('October 15 9:05 AM'));
+    });
+  });
+
+  group('App Bar Height Configuration Tests', () {
+    test('Default AppBarTheme and AppDimensions specify M3 64.0 container height', () {
+      final lightTheme = AppTheme.light();
+      final darkTheme = AppTheme.dark();
+
+      expect(lightTheme.appBarTheme.toolbarHeight, equals(AppDimensions.appBarHeight));
+      expect(darkTheme.appBarTheme.toolbarHeight, equals(AppDimensions.appBarHeight));
+      expect(AppDimensions.appBarHeight, equals(64.0));
     });
   });
 }
