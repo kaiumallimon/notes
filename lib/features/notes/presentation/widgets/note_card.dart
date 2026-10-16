@@ -84,12 +84,9 @@ class NoteCard extends StatelessWidget {
         elevation: 0,
         margin: EdgeInsets.zero,
         clipBehavior: Clip.antiAlias,
-        shape: RoundedRectangleBorder(
+        shape: const RoundedRectangleBorder(
           borderRadius: AppRadius.radiusCard,
-          side: BorderSide(
-            color: colorScheme.outlineVariant.withValues(alpha: 0.4),
-            width: AppDimensions.strokeThin,
-          ),
+          side: BorderSide.none,
         ),
         child: InkWell(
           onTap: () {
