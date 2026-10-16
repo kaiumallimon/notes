@@ -9,6 +9,7 @@ import 'package:notes/core/constants/app_radius.dart';
 import 'package:notes/core/constants/app_spacing.dart';
 import 'package:notes/core/strings/app_strings.dart';
 import 'package:notes/core/theme/motion_physics.dart';
+import 'package:notes/core/utils/date_formatter.dart';
 import 'package:notes/features/folders/data/models/folder_model.dart';
 import 'package:notes/features/folders/domain/entities/folder_entity.dart';
 import 'package:notes/features/folders/domain/repositories/folder_repository.dart';
@@ -583,6 +584,18 @@ void main() {
       final pinnedCardFinder = find.widgetWithText(NoteCard, 'Pinned Note Full Width');
       final pinnedSize = tester.getSize(pinnedCardFinder);
       expect(pinnedSize.width, equals(800.0 - (AppSpacing.space4 * 2)));
+    });
+  });
+
+  group('Note Detail Page Formatting Tests', () {
+    test('formatDetailDateTime outputs exact format October 15 9:24 PM', () {
+      final dateTime = DateTime(2026, 10, 15, 21, 24);
+      final formatted = DateFormatter.formatDetailDateTime(dateTime);
+      expect(formatted, equals('October 15 9:24 PM'));
+
+      final morningTime = DateTime(2026, 10, 15, 9, 5);
+      final formattedMorning = DateFormatter.formatDetailDateTime(morningTime);
+      expect(formattedMorning, equals('October 15 9:05 AM'));
     });
   });
 }

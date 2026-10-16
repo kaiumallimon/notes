@@ -30,7 +30,6 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   late final NoteEditorProvider _editorProvider;
   late final TextEditingController _titleController;
   late final TextEditingController _contentController;
-  late final TextEditingController _tagInputController;
 
   @override
   void initState() {
@@ -38,7 +37,6 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     _editorProvider = sl<NoteEditorProvider>()..init(widget.initialNote);
     _titleController = TextEditingController(text: _editorProvider.title);
     _contentController = TextEditingController(text: _editorProvider.content);
-    _tagInputController = TextEditingController();
 
     _titleController.addListener(() {
       _editorProvider.setTitle(_titleController.text);
@@ -52,7 +50,6 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   void dispose() {
     _titleController.dispose();
     _contentController.dispose();
-    _tagInputController.dispose();
     _editorProvider.dispose();
     super.dispose();
   }
@@ -85,14 +82,6 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
       if (mounted) {
         context.pop();
       }
-    }
-  }
-
-  void _handleAddTag() {
-    final text = _tagInputController.text.trim();
-    if (text.isNotEmpty) {
-      _editorProvider.addTag(text);
-      _tagInputController.clear();
     }
   }
 
@@ -180,30 +169,12 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                 actions: [
                   IconButton(
                     icon: Icon(
-                      LucideIcons.folder,
-                      size: AppDimensions.iconStandard,
-                      color: editor.folderId != null ? colorScheme.primary : colorScheme.onSurfaceVariant,
-                    ),
-                    tooltip: AppStrings.titleFolders,
-                    onPressed: () => _showFolderPicker(context, editor),
-                  ),
-                  IconButton(
-                    icon: Icon(
                       LucideIcons.pin,
                       size: AppDimensions.iconStandard,
                       color: editor.isPinned ? colorScheme.primary : colorScheme.onSurfaceVariant,
                     ),
                     tooltip: AppStrings.tooltipPin,
                     onPressed: editor.togglePin,
-                  ),
-                  IconButton(
-                    icon: Icon(
-                      LucideIcons.archive,
-                      size: AppDimensions.iconStandard,
-                      color: editor.isArchived ? colorScheme.primary : colorScheme.onSurfaceVariant,
-                    ),
-                    tooltip: AppStrings.tooltipArchive,
-                    onPressed: editor.toggleArchive,
                   ),
                   IconButton(
                     icon: const Icon(LucideIcons.palette, size: AppDimensions.iconStandard),
@@ -214,163 +185,170 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                       onColorSelected: editor.setColorIndex,
                     ),
                   ),
-                  if (!editor.isNew)
-                    IconButton(
-                      icon: const Icon(LucideIcons.trash2, size: AppDimensions.iconStandard),
-                      tooltip: AppStrings.tooltipDelete,
-                      onPressed: _handleDelete,
+                  PopupMenuButton<String>(
+                    icon: const Icon(LucideIcons.ellipsisVertical, size: AppDimensions.iconStandard),
+                    tooltip: AppStrings.tooltipMore,
+                    shape: const RoundedRectangleBorder(
+                      borderRadius: AppRadius.radiusMd,
                     ),
-                  AppSpacing.gapW8,
-                ],
-              ),
-              body: SafeArea(
-                child: Column(
-                  children: [
-                    Expanded(
-                      child: SingleChildScrollView(
-                        padding: AppSpacing.paddingEditor,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            // Title input
-                            TextField(
-                              controller: _titleController,
-                              style: theme.textTheme.headlineSmall?.copyWith(
-                                fontWeight: FontWeight.bold,
-                                color: colorScheme.onSurface,
-                              ),
-                              decoration: InputDecoration(
-                                hintText: AppStrings.noteTitleHint,
-                                hintStyle: theme.textTheme.headlineSmall?.copyWith(
-                                  color: colorScheme.outline,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                                filled: false,
-                                border: InputBorder.none,
-                                enabledBorder: InputBorder.none,
-                                focusedBorder: InputBorder.none,
-                                contentPadding: EdgeInsets.zero,
-                              ),
-                              maxLines: null,
-                              textCapitalization: TextCapitalization.sentences,
-                            ),
+                    color: colorScheme.surfaceContainerHigh,
+                    elevation: 2,
+                    onSelected: (value) {
+                      switch (value) {
+                        case 'folder':
+                          _showFolderPicker(context, editor);
+                          break;
+                        case 'archive':
+                          editor.toggleArchive();
+                          break;
+                        case 'delete':
+                          _handleDelete();
+                          break;
+                      }
+                    },
+                    itemBuilder: (context) {
+                      String folderLabel = AppStrings.titleFolders;
+                      if (editor.folderId != null) {
+                        final foldersProvider = context.read<FoldersProvider>();
+                        try {
+                          final f = foldersProvider.folders.firstWhere((x) => x.id == editor.folderId);
+                          folderLabel = '${AppStrings.titleFolders}: ${f.name}';
+                        } catch (_) {}
+                      }
 
-                            AppSpacing.gapH16,
-
-                            // Content input
-                            TextField(
-                              controller: _contentController,
-                              style: theme.textTheme.bodyLarge?.copyWith(
-                                color: colorScheme.onSurface,
-                                height: 1.5,
-                              ),
-                              decoration: InputDecoration(
-                                hintText: AppStrings.noteContentHint,
-                                hintStyle: theme.textTheme.bodyLarge?.copyWith(
-                                  color: colorScheme.outline,
-                                  height: 1.5,
-                                ),
-                                filled: false,
-                                border: InputBorder.none,
-                                enabledBorder: InputBorder.none,
-                                focusedBorder: InputBorder.none,
-                                contentPadding: EdgeInsets.zero,
-                              ),
-                              maxLines: null,
-                              textCapitalization: TextCapitalization.sentences,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-
-                    // Bottom tags & timestamp footer
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.space4,
-                        vertical: AppSpacing.space2,
-                      ),
-                      decoration: BoxDecoration(
-                        border: Border(
-                          top: BorderSide(
-                            color: colorScheme.outlineVariant.withValues(alpha: 0.3),
-                            width: AppDimensions.strokeThin,
-                          ),
-                        ),
-                      ),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // Tag chips
-                          if (editor.tags.isNotEmpty)
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: AppSpacing.space2),
-                              child: Wrap(
-                                spacing: AppSpacing.space2,
-                                runSpacing: AppSpacing.space1,
-                                children: editor.tags.map((tag) {
-                                  return InputChip(
-                                    label: Text('#$tag'),
-                                    onDeleted: () => editor.removeTag(tag),
-                                    deleteIcon: const Icon(
-                                      LucideIcons.x,
-                                      size: AppDimensions.iconSmall,
-                                    ),
-                                    shape: const RoundedRectangleBorder(
-                                      borderRadius: AppRadius.radiusFull,
-                                    ),
-                                  );
-                                }).toList(),
-                              ),
-                            ),
-
-                          // Add tag row & timestamp
-                          Row(
+                      return [
+                        PopupMenuItem<String>(
+                          value: 'folder',
+                          child: Row(
                             children: [
-                              Expanded(
-                                child: SizedBox(
-                                  height: AppDimensions.standardChipHeight + AppSpacing.space2,
-                                  child: TextField(
-                                    controller: _tagInputController,
-                                    decoration: InputDecoration(
-                                      hintText: AppStrings.addTagHint,
-                                      filled: true,
-                                      fillColor: colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
-                                      contentPadding: const EdgeInsets.symmetric(
-                                        horizontal: AppSpacing.space3,
-                                      ),
-                                      suffixIcon: IconButton(
-                                        icon: const Icon(
-                                          LucideIcons.plus,
-                                          size: AppDimensions.iconSmall,
-                                        ),
-                                        onPressed: _handleAddTag,
-                                        padding: EdgeInsets.zero,
-                                      ),
-                                      border: const OutlineInputBorder(
-                                        borderRadius: AppRadius.radiusFull,
-                                        borderSide: BorderSide.none,
-                                      ),
-                                    ),
-                                    onSubmitted: (_) => _handleAddTag(),
-                                    style: theme.textTheme.labelMedium,
-                                  ),
-                                ),
+                              Icon(
+                                LucideIcons.folder,
+                                size: AppDimensions.iconStandard,
+                                color: editor.folderId != null ? colorScheme.primary : colorScheme.onSurfaceVariant,
                               ),
-                              AppSpacing.gapW16,
-                              Text(
-                                '${AppStrings.editedPrefix}${DateFormatter.formatNoteDate(editor.updatedAt)}',
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: colorScheme.outline,
+                              AppSpacing.gapW12,
+                              Expanded(
+                                child: Text(
+                                  folderLabel,
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    color: colorScheme.onSurface,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                 ),
                               ),
                             ],
                           ),
-                        ],
+                        ),
+                        PopupMenuItem<String>(
+                          value: 'archive',
+                          child: Row(
+                            children: [
+                              Icon(
+                                editor.isArchived ? LucideIcons.archiveRestore : LucideIcons.archive,
+                                size: AppDimensions.iconStandard,
+                                color: editor.isArchived ? colorScheme.primary : colorScheme.onSurfaceVariant,
+                              ),
+                              AppSpacing.gapW12,
+                              Text(
+                                editor.isArchived ? AppStrings.actionUnarchive : AppStrings.actionArchive,
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  color: colorScheme.onSurface,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        if (!editor.isNew)
+                          PopupMenuItem<String>(
+                            value: 'delete',
+                            child: Row(
+                              children: [
+                                Icon(
+                                  LucideIcons.trash2,
+                                  size: AppDimensions.iconStandard,
+                                  color: colorScheme.error,
+                                ),
+                                AppSpacing.gapW12,
+                                Text(
+                                  AppStrings.actionDelete,
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    color: colorScheme.error,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ];
+                    },
+                  ),
+                  AppSpacing.gapW8,
+                ],
+              ),
+              body: SafeArea(
+                child: SingleChildScrollView(
+                  padding: AppSpacing.paddingEditor,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Title input
+                      TextField(
+                        controller: _titleController,
+                        style: theme.textTheme.headlineSmall?.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: colorScheme.onSurface,
+                        ),
+                        decoration: InputDecoration(
+                          hintText: AppStrings.noteTitleHint,
+                          hintStyle: theme.textTheme.headlineSmall?.copyWith(
+                            color: colorScheme.outline,
+                            fontWeight: FontWeight.bold,
+                          ),
+                          filled: false,
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          contentPadding: EdgeInsets.zero,
+                        ),
+                        maxLines: null,
+                        textCapitalization: TextCapitalization.sentences,
                       ),
-                    ),
-                  ],
+                      AppSpacing.gapH8,
+
+                      // Time and character count: October 15 9:24 PM | 8 characters
+                      Text(
+                        '${DateFormatter.formatDetailDateTime(editor.updatedAt)} | ${editor.content.length} ${editor.content.length == 1 ? 'character' : 'characters'}',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: colorScheme.outline,
+                        ),
+                      ),
+                      AppSpacing.gapH16,
+
+                      // Content input
+                      TextField(
+                        controller: _contentController,
+                        style: theme.textTheme.bodyLarge?.copyWith(
+                          color: colorScheme.onSurface,
+                          height: 1.5,
+                        ),
+                        decoration: InputDecoration(
+                          hintText: AppStrings.noteContentHint,
+                          hintStyle: theme.textTheme.bodyLarge?.copyWith(
+                            color: colorScheme.outline,
+                            height: 1.5,
+                          ),
+                          filled: false,
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          contentPadding: EdgeInsets.zero,
+                        ),
+                        maxLines: null,
+                        textCapitalization: TextCapitalization.sentences,
+                      ),
+                      AppSpacing.gapH48,
+                    ],
+                  ),
                 ),
               ),
             ),

@@ -29,4 +29,9 @@ abstract final class DateFormatter {
   static String formatFullDateTime(DateTime dateTime) {
     return DateFormat('MMM d, yyyy  h:mm a').format(dateTime);
   }
+
+  /// Formatted note detail timestamp: "October 15 9:24 PM"
+  static String formatDetailDateTime(DateTime dateTime) {
+    return DateFormat('MMMM d h:mm a').format(dateTime);
+  }
 }
