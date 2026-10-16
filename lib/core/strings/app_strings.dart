@@ -2,8 +2,8 @@
 /// Strictly separates all textual strings from UI code.
 abstract final class AppStrings {
   // App Identity
-  static const String appName = 'M3 Notes';
-  static const String appTagline = 'Material 3 Local Notes';
+  static const String appName = 'Notes';
+  static const String appTagline = 'Notes';
 
   // Navigation Destinations
   static const String navNotes = 'Notes';

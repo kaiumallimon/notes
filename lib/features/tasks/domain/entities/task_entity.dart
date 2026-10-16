@@ -81,6 +81,7 @@ class TaskEntity {
   int get completedSubtasksCount => subtasks.where((s) => s.isDone).length;
   int get totalSubtasksCount => subtasks.length;
   bool get hasSubtasks => subtasks.isNotEmpty;
+  bool get isAllSubtasksDone => hasSubtasks && completedSubtasksCount == totalSubtasksCount;
 
   TaskEntity copyWith({
     String? id,

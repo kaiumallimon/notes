@@ -46,6 +46,7 @@ import 'package:notes/features/tasks/domain/usecases/get_tasks_usecase.dart';
 import 'package:notes/features/tasks/domain/usecases/save_task_usecase.dart';
 import 'package:notes/features/tasks/domain/usecases/toggle_task_done_usecase.dart';
 import 'package:notes/features/tasks/presentation/providers/tasks_provider.dart';
+import 'package:notes/features/tasks/presentation/widgets/task_tile.dart';
 
 void main() {
   setUpAll(() {
@@ -903,6 +904,55 @@ void main() {
       await provider.toggleSubTaskDone('task-sub', 'st-1');
       expect(provider.upcomingTasks.first.completedSubtasksCount, 1);
       expect(provider.upcomingTasks.first.subtasks.first.isDone, isTrue);
+    });
+
+    testWidgets('TaskTile renders subtask panel and progress bar cleanly with BorderSide.none', (tester) async {
+      final task = TaskEntity(
+        id: 'task-sub-ui',
+        title: 'Work',
+        createdAt: DateTime.now(),
+        subtasks: const [
+          SubTaskEntity(id: 'st-1', title: 'Sleep', isDone: false),
+          SubTaskEntity(id: 'st-2', title: 'Eat', isDone: true),
+        ],
+      );
+
+      final fakeRepo = _FakeTaskRepository([task]);
+      final provider = TasksProvider(
+        GetTasksUseCase(fakeRepo),
+        SaveTaskUseCase(fakeRepo),
+        DeleteTaskUseCase(fakeRepo),
+        ToggleTaskDoneUseCase(fakeRepo),
+      );
+      await provider.loadTasks();
+
+      await tester.pumpWidget(
+        ChangeNotifierProvider<TasksProvider>.value(
+          value: provider,
+          child: MaterialApp(
+            home: Scaffold(
+              body: TaskTile(
+                task: task,
+                onToggleDone: () {},
+                onDelete: () {},
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+
+      expect(find.text('Work'), findsOneWidget);
+      expect(find.text('1/2'), findsOneWidget);
+      expect(find.text('Sleep'), findsOneWidget);
+      expect(find.text('Eat'), findsOneWidget);
+      expect(find.byType(LinearProgressIndicator), findsOneWidget);
+
+      final cardFinder = find.byType(Card);
+      final cardWidget = tester.widget<Card>(cardFinder);
+      final shape = cardWidget.shape as RoundedRectangleBorder;
+      expect(shape.side, equals(BorderSide.none));
     });
   });
 

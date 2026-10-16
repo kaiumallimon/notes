@@ -38,31 +38,25 @@ class TaskTile extends StatelessWidget {
       color: isDone
           ? colorScheme.surfaceContainerLowest.withValues(alpha: 0.6)
           : colorScheme.surfaceContainerLow,
-      shape: RoundedRectangleBorder(
+      shape: const RoundedRectangleBorder(
         borderRadius: AppRadius.radiusCard,
-        side: BorderSide(
-          color: isDone
-              ? colorScheme.outlineVariant.withValues(alpha: 0.3)
-              : colorScheme.outlineVariant.withValues(alpha: 0.6),
-          width: AppDimensions.strokeThin,
-        ),
+        side: BorderSide.none,
       ),
-      child: InkWell(
-        onTap: onTap ?? onToggleDone,
-        borderRadius: AppRadius.radiusCard,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.space3,
-            vertical: AppSpacing.space3,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // 1. Main Task Header with bounded InkWell
+          InkWell(
+            onTap: onTap ?? onToggleDone,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16.0, 14.0, 8.0, 14.0),
+              child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Checkmark button with animated container
+                  // Animated Circular Checkbox
                   GestureDetector(
+                    behavior: HitTestBehavior.opaque,
                     onTap: () {
                       AppHaptics.lightImpact();
                       onToggleDone();
@@ -70,9 +64,9 @@ class TaskTile extends StatelessWidget {
                     child: AnimatedContainer(
                       duration: AppMotion.shortTransition,
                       curve: AppMotion.emphasized,
-                      width: AppDimensions.minTouchTarget * 0.55,
-                      height: AppDimensions.minTouchTarget * 0.55,
-                      margin: const EdgeInsets.only(top: 2, right: AppSpacing.space3),
+                      width: 22.0,
+                      height: 22.0,
+                      margin: const EdgeInsets.only(top: 2, right: 12.0),
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         color: isDone ? colorScheme.primary : Colors.transparent,
@@ -84,58 +78,29 @@ class TaskTile extends StatelessWidget {
                       child: isDone
                           ? Icon(
                               Icons.check_rounded,
-                              size: AppDimensions.iconSmall * 0.8,
+                              size: 16.0,
                               color: colorScheme.onPrimary,
                             )
                           : null,
                     ),
                   ),
 
-                  // Title, Subtasks Badge, and Due Date
+                  // Title and Due Date
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: AnimatedDefaultTextStyle(
-                                duration: AppMotion.shortTransition,
-                                curve: AppMotion.emphasized,
-                                style: (theme.textTheme.bodyLarge ?? const TextStyle()).copyWith(
-                                  color: isDone ? colorScheme.outline : colorScheme.onSurface,
-                                  decoration: isDone ? TextDecoration.lineThrough : TextDecoration.none,
-                                  decorationColor: colorScheme.outline,
-                                  fontWeight: isDone ? FontWeight.normal : FontWeight.w600,
-                                ),
-                                child: Text(task.title),
-                              ),
-                            ),
-                            if (task.hasSubtasks) ...[
-                              AppSpacing.gapW8,
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                decoration: BoxDecoration(
-                                  color: isDone
-                                      ? colorScheme.surfaceContainerHighest
-                                      : colorScheme.secondaryContainer,
-                                  borderRadius: AppRadius.radiusFull,
-                                ),
-                                child: Text(
-                                  '${task.completedSubtasksCount}/${task.totalSubtasksCount}',
-                                  style: theme.textTheme.labelSmall?.copyWith(
-                                    color: isDone
-                                        ? colorScheme.outline
-                                        : colorScheme.onSecondaryContainer,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ],
+                        AnimatedDefaultTextStyle(
+                          duration: AppMotion.shortTransition,
+                          curve: AppMotion.emphasized,
+                          style: (theme.textTheme.titleMedium ?? const TextStyle()).copyWith(
+                            color: isDone ? colorScheme.outline : colorScheme.onSurface,
+                            decoration: isDone ? TextDecoration.lineThrough : TextDecoration.none,
+                            decorationColor: colorScheme.outline,
+                            fontWeight: isDone ? FontWeight.normal : FontWeight.w600,
+                          ),
+                          child: Text(task.title),
                         ),
-
                         if (task.dueDate != null) ...[
                           AppSpacing.gapH4,
                           Row(
@@ -143,7 +108,7 @@ class TaskTile extends StatelessWidget {
                             children: [
                               Icon(
                                 Icons.calendar_today_outlined,
-                                size: AppDimensions.iconSmall * 0.75,
+                                size: 13.0,
                                 color: isDone ? colorScheme.outline : colorScheme.primary,
                               ),
                               AppSpacing.gapW4,
@@ -161,7 +126,45 @@ class TaskTile extends StatelessWidget {
                     ),
                   ),
 
-                  // Delete button
+                  // Subtasks Progress Badge
+                  if (task.hasSubtasks) ...[
+                    AppSpacing.gapW8,
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 3.0),
+                      decoration: BoxDecoration(
+                        color: isDone || task.isAllSubtasksDone
+                            ? colorScheme.primaryContainer
+                            : colorScheme.surfaceContainerHigh,
+                        borderRadius: AppRadius.radiusFull,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (task.isAllSubtasksDone) ...[
+                            Icon(
+                              Icons.check_rounded,
+                              size: 12.0,
+                              color: isDone || task.isAllSubtasksDone
+                                  ? colorScheme.onPrimaryContainer
+                                  : colorScheme.onSurfaceVariant,
+                            ),
+                            AppSpacing.gapW4,
+                          ],
+                          Text(
+                            '${task.completedSubtasksCount}/${task.totalSubtasksCount}',
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: isDone || task.isAllSubtasksDone
+                                  ? colorScheme.onPrimaryContainer
+                                  : colorScheme.onSurfaceVariant,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+
+                  // Delete Action Button
                   IconButton(
                     icon: Icon(
                       Icons.delete_outline_rounded,
@@ -174,68 +177,122 @@ class TaskTile extends StatelessWidget {
                       onDelete();
                     },
                     visualDensity: VisualDensity.compact,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
                   ),
                 ],
               ),
+            ),
+          ),
 
-              // Subtasks list (if any)
-              if (task.hasSubtasks) ...[
-                AppSpacing.gapH8,
-                Padding(
-                  padding: const EdgeInsets.only(left: 32.0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      for (final subtask in task.subtasks)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 2.0),
-                          child: InkWell(
-                            borderRadius: AppRadius.radiusSm,
-                            onTap: () {
-                              AppHaptics.lightImpact();
-                              provider.toggleSubTaskDone(task.id, subtask.id);
-                            },
-                            child: Row(
-                              children: [
-                                SizedBox(
-                                  width: 20,
-                                  height: 20,
-                                  child: Checkbox(
-                                    value: subtask.isDone,
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(4),
-                                    ),
-                                    onChanged: (_) {
-                                      AppHaptics.lightImpact();
-                                      provider.toggleSubTaskDone(task.id, subtask.id);
-                                    },
-                                  ),
-                                ),
-                                AppSpacing.gapW8,
-                                Expanded(
-                                  child: Text(
-                                    subtask.title,
-                                    style: theme.textTheme.bodyMedium?.copyWith(
-                                      color: subtask.isDone || isDone
-                                          ? colorScheme.outline
-                                          : colorScheme.onSurfaceVariant,
-                                      decoration: subtask.isDone || isDone
-                                          ? TextDecoration.lineThrough
-                                          : TextDecoration.none,
-                                    ),
-                                  ),
-                                ),
-                              ],
+          // 2. Subtasks Section (Framed inside a dedicated inner card/panel)
+          if (task.hasSubtasks)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16.0, 0.0, 16.0, 14.0),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: colorScheme.surfaceContainer.withValues(alpha: 0.55),
+                  borderRadius: AppRadius.radiusMd,
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // Animated progress indicator at the top of the subtasks panel
+                    if (task.totalSubtasksCount > 0)
+                      TweenAnimationBuilder<double>(
+                        duration: AppMotion.shortTransition,
+                        curve: AppMotion.emphasized,
+                        tween: Tween<double>(
+                          begin: 0,
+                          end: task.completedSubtasksCount / task.totalSubtasksCount,
+                        ),
+                        builder: (context, value, _) {
+                          return LinearProgressIndicator(
+                            value: value,
+                            minHeight: 2.5,
+                            backgroundColor: Colors.transparent,
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                              task.isAllSubtasksDone
+                                  ? colorScheme.primary
+                                  : colorScheme.primary.withValues(alpha: 0.75),
                             ),
-                          ),
+                          );
+                        },
+                      ),
+
+                    // Subtask items
+                    for (int i = 0; i < task.subtasks.length; i++) ...[
+                      Builder(
+                        builder: (context) {
+                          final subtask = task.subtasks[i];
+                          return Material(
+                            color: Colors.transparent,
+                            child: InkWell(
+                              onTap: () {
+                                AppHaptics.lightImpact();
+                                provider.toggleSubTaskDone(task.id, subtask.id);
+                              },
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 8.0),
+                                child: Row(
+                                  children: [
+                                    SizedBox(
+                                      width: 20.0,
+                                      height: 20.0,
+                                      child: Checkbox(
+                                        value: subtask.isDone,
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(4.0),
+                                        ),
+                                        side: BorderSide(
+                                          color: subtask.isDone
+                                              ? colorScheme.primary
+                                              : colorScheme.outline,
+                                          width: 1.5,
+                                        ),
+                                        onChanged: (_) {
+                                          AppHaptics.lightImpact();
+                                          provider.toggleSubTaskDone(task.id, subtask.id);
+                                        },
+                                      ),
+                                    ),
+                                    const SizedBox(width: 10.0),
+                                    Expanded(
+                                      child: Text(
+                                        subtask.title,
+                                        style: theme.textTheme.bodyMedium?.copyWith(
+                                          color: subtask.isDone || isDone
+                                              ? colorScheme.outline
+                                              : colorScheme.onSurface,
+                                          decoration: subtask.isDone || isDone
+                                              ? TextDecoration.lineThrough
+                                              : TextDecoration.none,
+                                          decorationColor: colorScheme.outline,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                      if (i < task.subtasks.length - 1)
+                        Divider(
+                          height: 1,
+                          thickness: 0.5,
+                          indent: 42.0,
+                          endIndent: 12.0,
+                          color: colorScheme.outlineVariant.withValues(alpha: 0.2),
                         ),
                     ],
-                  ),
+                  ],
                 ),
-              ],
-            ],
-          ),
-        ),
+              ),
+            ),
+        ],
       ),
     );
   }
