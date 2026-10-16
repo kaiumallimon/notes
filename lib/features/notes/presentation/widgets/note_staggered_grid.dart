@@ -77,7 +77,8 @@ class NoteStaggeredGrid extends StatelessWidget {
           ),
         ),
       );
-      slivers.add(_buildDynamicContent(pinnedNotes, columns, onNoteTap, onPinTap));
+      // Pinned notes are always rendered full-width (1 per row)
+      slivers.add(_buildDynamicContent(pinnedNotes, 1, onNoteTap, onPinTap));
     }
 
     if (hasPinned && hasOthers) {

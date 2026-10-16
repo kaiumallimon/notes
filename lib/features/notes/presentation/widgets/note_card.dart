@@ -64,10 +64,8 @@ class NoteCard extends StatelessWidget {
         shape: RoundedRectangleBorder(
           borderRadius: AppRadius.radiusCard,
           side: BorderSide(
-            color: note.isPinned
-                ? colorScheme.primary.withValues(alpha: 0.7)
-                : colorScheme.outlineVariant.withValues(alpha: 0.4),
-            width: note.isPinned ? AppDimensions.strokeMedium : AppDimensions.strokeThin,
+            color: colorScheme.outlineVariant.withValues(alpha: 0.4),
+            width: AppDimensions.strokeThin,
           ),
         ),
         child: InkWell(
@@ -88,7 +86,8 @@ class NoteCard extends StatelessWidget {
                       child: Text(
                         titleText,
                         style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 18.0,
                           color: colorScheme.onSurface,
                         ),
                         maxLines: 2,

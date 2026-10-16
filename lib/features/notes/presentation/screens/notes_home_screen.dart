@@ -8,8 +8,8 @@ import '../../../../core/constants/app_radius.dart';
 import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/strings/app_strings.dart';
+import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/motion_physics.dart';
-import '../../../../core/widgets/app_segmented_button.dart';
 import '../../../folders/presentation/providers/folders_provider.dart';
 import '../../../settings/presentation/providers/settings_provider.dart';
 import '../providers/notes_provider.dart';
@@ -53,6 +53,8 @@ class _NotesHomeScreenState extends State<NotesHomeScreen> {
     final settingsProvider = context.watch<SettingsProvider>();
     final foldersProvider = context.watch<FoldersProvider>();
 
+    final folders = foldersProvider.folders;
+    final selectedFolderId = notesProvider.selectedFolderId;
     final pinnedNotes = notesProvider.pinnedNotes;
     final otherNotes = notesProvider.otherNotes;
     final hasNotes = pinnedNotes.isNotEmpty || otherNotes.isNotEmpty;
@@ -160,65 +162,127 @@ class _NotesHomeScreenState extends State<NotesHomeScreen> {
                     ),
                   ),
 
-                  // Active Folder Filter Indicator
-                  if (activeFolder != null) ...[
+                  // Compact Horizontal Folder Selector
+                  if (folders.isNotEmpty) ...[
                     AppSpacing.gapH8,
-                    Row(
-                      children: [
-                        InputChip(
-                          avatar: Icon(
-                            LucideIcons.folder,
-                            size: AppDimensions.iconSmall,
-                            color: colorScheme.primary,
-                          ),
-                          label: Text('${AppStrings.filterFolderPrefix}${activeFolder.name}'),
-                          onDeleted: () {
-                            notesProvider.setSelectedFolder(null);
-                            foldersProvider.selectFolder(null);
-                          },
-                          deleteIcon: const Icon(LucideIcons.x, size: AppDimensions.iconSmall),
-                          backgroundColor: colorScheme.secondaryContainer,
-                          shape: const RoundedRectangleBorder(borderRadius: AppRadius.radiusFull),
-                        ),
-                      ],
+                    SizedBox(
+                      height: 34.0,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: folders.length,
+                        separatorBuilder: (_, _) => AppSpacing.gapW8,
+                        itemBuilder: (context, index) {
+                          final folder = folders[index];
+                          final isSelected = selectedFolderId == folder.id;
+                          final noteCount = notesProvider.getNoteCountInFolder(folder.id);
+                          final folderColor = folder.colorIndex > 0 &&
+                                  folder.colorIndex < AppColors.noteColorPresets.length
+                              ? AppColors.noteColorPresets[folder.colorIndex]
+                                  .resolve(theme.brightness)
+                              : colorScheme.primary;
+
+                          return Material(
+                            color: isSelected
+                                ? colorScheme.primary
+                                : colorScheme.surfaceContainerHigh,
+                            borderRadius: AppRadius.radiusFull,
+                            child: InkWell(
+                              borderRadius: AppRadius.radiusFull,
+                              onTap: () {
+                                if (isSelected) {
+                                  // Clicking selected folder unselects it and returns back to all
+                                  notesProvider.setSelectedFolder(null);
+                                  foldersProvider.selectFolder(null);
+                                } else {
+                                  // Select this folder
+                                  notesProvider.setSelectedFolder(folder.id);
+                                  foldersProvider.selectFolder(folder.id);
+                                }
+                              },
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: AppSpacing.space3,
+                                ),
+                                decoration: BoxDecoration(
+                                  borderRadius: AppRadius.radiusFull,
+                                  border: Border.all(
+                                    color: isSelected
+                                        ? colorScheme.primary
+                                        : colorScheme.outlineVariant
+                                            .withValues(alpha: 0.3),
+                                    width: 1,
+                                  ),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      LucideIcons.folder,
+                                      size: AppDimensions.iconSmall,
+                                      color: isSelected
+                                          ? colorScheme.onPrimary
+                                          : folderColor,
+                                    ),
+                                    AppSpacing.gapW8,
+                                    Text(
+                                      folder.name,
+                                      style: theme.textTheme.labelMedium?.copyWith(
+                                        color: isSelected
+                                            ? colorScheme.onPrimary
+                                            : colorScheme.onSurface,
+                                        fontWeight: isSelected
+                                            ? FontWeight.bold
+                                            : FontWeight.w500,
+                                      ),
+                                    ),
+                                    if (noteCount > 0) ...[
+                                      AppSpacing.gapW8,
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 6,
+                                          vertical: 1,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: isSelected
+                                              ? colorScheme.onPrimary
+                                                  .withValues(alpha: 0.25)
+                                              : colorScheme
+                                                  .surfaceContainerHighest,
+                                          borderRadius:
+                                              BorderRadius.circular(10),
+                                        ),
+                                        child: Text(
+                                          '$noteCount',
+                                          style: theme.textTheme.labelSmall
+                                              ?.copyWith(
+                                            fontSize: 10,
+                                            color: isSelected
+                                                ? colorScheme.onPrimary
+                                                : colorScheme.outline,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
                     ),
                   ],
 
-                  AppSpacing.gapH12,
-
-                  // Material 3 Filter Segmented Button (All / Pinned / Recent)
-                  AppSegmentedButton<NoteFilterType>(
-                    segments: const [
-                      ButtonSegment(
-                        value: NoteFilterType.all,
-                        label: Text(AppStrings.filterAll),
-                        icon: Icon(LucideIcons.layoutGrid, size: AppDimensions.iconSmall),
-                      ),
-                      ButtonSegment(
-                        value: NoteFilterType.pinned,
-                        label: Text(AppStrings.filterPinned),
-                        icon: Icon(LucideIcons.pin, size: AppDimensions.iconSmall),
-                      ),
-                      ButtonSegment(
-                        value: NoteFilterType.recent,
-                        label: Text(AppStrings.filterRecent),
-                        icon: Icon(LucideIcons.clock, size: AppDimensions.iconSmall),
-                      ),
-                    ],
-                    selected: {notesProvider.filterType},
-                    onSelectionChanged: (selected) {
-                      notesProvider.setFilterType(selected.first);
-                    },
-                  ),
-
-                  AppSpacing.gapH8,
-
                   // Tags horizontal filter list
-                  NoteFilterChips(
-                    tags: notesProvider.allTags,
-                    selectedTag: notesProvider.selectedTag,
-                    onTagSelected: notesProvider.setSelectedTag,
-                  ),
+                  if (notesProvider.allTags.isNotEmpty) ...[
+                    AppSpacing.gapH8,
+                    NoteFilterChips(
+                      tags: notesProvider.allTags,
+                      selectedTag: notesProvider.selectedTag,
+                      onTagSelected: notesProvider.setSelectedTag,
+                    ),
+                  ],
 
                   AppSpacing.gapH8,
                 ],

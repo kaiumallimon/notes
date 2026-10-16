@@ -26,6 +26,8 @@ import 'package:notes/features/notes/domain/usecases/save_note_usecase.dart';
 import 'package:notes/features/notes/domain/usecases/toggle_archive_usecase.dart';
 import 'package:notes/features/notes/domain/usecases/toggle_pin_usecase.dart';
 import 'package:notes/features/notes/presentation/providers/notes_provider.dart';
+import 'package:notes/features/notes/presentation/widgets/note_card.dart';
+import 'package:notes/features/notes/presentation/widgets/note_staggered_grid.dart';
 import 'package:provider/provider.dart';
 import 'package:notes/features/tasks/data/models/task_model.dart';
 import 'package:notes/features/tasks/domain/entities/task_entity.dart';
@@ -518,6 +520,69 @@ void main() {
       expect(foldersProvider.folders.length, 1);
       expect(foldersProvider.folders.first.name, 'Work');
       expect(find.text('Work'), findsOneWidget);
+    });
+  });
+
+  group('NotesHomeScreen Redesign Tests', () {
+    testWidgets('Pinned notes rendered full width (1 per row) in NoteStaggeredGrid', (tester) async {
+      final pinned = [
+        NoteEntity(
+          id: 'pinned-1',
+          title: 'Pinned Note Full Width',
+          content: 'This note spans full width',
+          createdAt: DateTime.now(),
+          updatedAt: DateTime.now(),
+          isPinned: true,
+        ),
+      ];
+      final others = [
+        NoteEntity(
+          id: 'other-1',
+          title: 'Other Note 1',
+          content: 'Content 1',
+          createdAt: DateTime.now(),
+          updatedAt: DateTime.now(),
+        ),
+        NoteEntity(
+          id: 'other-2',
+          title: 'Other Note 2',
+          content: 'Content 2',
+          createdAt: DateTime.now(),
+          updatedAt: DateTime.now(),
+        ),
+      ];
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) {
+                return CustomScrollView(
+                  slivers: NoteStaggeredGrid.buildSlivers(
+                    context: context,
+                    pinnedNotes: pinned,
+                    otherNotes: others,
+                    isGridView: true,
+                    onNoteTap: (_) {},
+                    onPinTap: (_) {},
+                  ),
+                );
+              },
+            ),
+          ),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+
+      expect(find.text('Pinned Note Full Width'), findsOneWidget);
+      expect(find.text(AppStrings.sectionPinned), findsOneWidget);
+      expect(find.text(AppStrings.sectionOthers), findsOneWidget);
+
+      // Pinned note card width should equal screen width minus horizontal padding (800 - 32 = 768)
+      final pinnedCardFinder = find.widgetWithText(NoteCard, 'Pinned Note Full Width');
+      final pinnedSize = tester.getSize(pinnedCardFinder);
+      expect(pinnedSize.width, equals(800.0 - (AppSpacing.space4 * 2)));
     });
   });
 }
