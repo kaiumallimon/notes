@@ -55,6 +55,8 @@ import 'package:notes/core/theme/app_colors.dart';
 import 'package:notes/core/widgets/app_snack_bar.dart';
 import 'package:notes/features/notes/presentation/widgets/color_picker_bottom_sheet.dart';
 import 'package:notes/features/tasks/presentation/screens/task_editor_screen.dart';
+import 'package:notes/features/folders/presentation/widgets/folder_tile.dart';
+import 'package:notes/features/folders/presentation/widgets/add_edit_folder_bottom_sheet.dart';
 
 void main() {
   setUpAll(() {
@@ -1488,6 +1490,143 @@ void main() {
       expect(savedTask.description, 'Buy from farmers market');
       expect(savedTask.subtasks.length, 1);
       expect(savedTask.subtasks.first.title, 'Fresh Apples');
+    });
+  });
+
+  group('Folders Screen Redesign & BottomSheet Tests', () {
+    testWidgets('FolderTile renders with BorderSide.none (no borders)', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: FolderTile(
+              folder: FolderEntity(id: 'f-1', name: 'Personal', createdAt: DateTime.now()),
+              noteCount: 3,
+              isSelected: false,
+              onTap: () {},
+            ),
+          ),
+        ),
+      );
+
+      final cardFinder = find.byType(Card);
+      expect(cardFinder, findsOneWidget);
+      final card = tester.widget<Card>(cardFinder);
+      final shape = card.shape as RoundedRectangleBorder;
+      expect(shape.side, BorderSide.none);
+      expect(find.text('Personal'), findsOneWidget);
+      expect(find.text('3 notes'), findsOneWidget);
+    });
+
+    testWidgets('AddEditFolderBottomSheet has borderless textfield, left icon, and no color selector', (tester) async {
+      Map<String, dynamic>? createdResult;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => ElevatedButton(
+                onPressed: () async {
+                  createdResult = await AddEditFolderBottomSheet.show(context);
+                },
+                child: const Text('Open Folder Sheet'),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      // Open bottom sheet
+      await tester.tap(find.text('Open Folder Sheet'));
+      await tester.pumpAndSettle();
+
+      // Verify bottom sheet title
+      expect(find.text(AppStrings.actionAddFolder), findsOneWidget);
+
+      // Verify left icon exists next to textfield
+      expect(find.byIcon(Icons.create_new_folder_rounded), findsOneWidget);
+
+      // Verify TextField is borderless
+      final textFieldFinder = find.byType(TextField);
+      expect(textFieldFinder, findsOneWidget);
+      final textField = tester.widget<TextField>(textFieldFinder);
+      expect(textField.decoration?.border, InputBorder.none);
+
+      // Verify no color selector circles exist
+      // In the old dialog, color presets generated AppDimensions.colorPickerItemSize GestureDetector containers
+      // Verify no Wrap of colors exists
+      expect(find.byType(Wrap), findsNothing);
+
+      // Enter name and confirm
+      await tester.enterText(textFieldFinder, 'Travel Plans');
+      await tester.tap(find.text(AppStrings.actionConfirm));
+      await tester.pumpAndSettle();
+
+      expect(createdResult, isNotNull);
+      expect(createdResult!['name'], 'Travel Plans');
+      expect(createdResult!['colorIndex'], 0);
+    });
+
+    testWidgets('FoldersScreen renders with SliverAppBar, large title, and zero-border cards', (tester) async {
+      final fakeFolderRepo = _FakeFolderRepository([
+        FolderEntity(id: 'f-work', name: 'Work Project', createdAt: DateTime.now()),
+      ]);
+      final fakeNotesRepo = _FakeNoteRepository([
+        NoteEntity(
+          id: 'n-1',
+          title: 'Project roadmap',
+          content: 'Tasks to do',
+          folderId: 'f-work',
+          createdAt: DateTime.now(),
+          updatedAt: DateTime.now(),
+        ),
+      ]);
+
+      final foldersProvider = FoldersProvider(
+        GetFoldersUseCase(fakeFolderRepo),
+        SaveFolderUseCase(fakeFolderRepo),
+        DeleteFolderUseCase(fakeFolderRepo),
+      );
+      final notesProvider = NotesProvider(
+        GetNotesUseCase(fakeNotesRepo),
+        SaveNoteUseCase(fakeNotesRepo),
+        DeleteNoteUseCase(fakeNotesRepo),
+        TogglePinUseCase(fakeNotesRepo),
+        ToggleArchiveUseCase(fakeNotesRepo),
+      );
+
+      await foldersProvider.loadFolders();
+      await notesProvider.loadNotes();
+
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<FoldersProvider>.value(value: foldersProvider),
+            ChangeNotifierProvider<NotesProvider>.value(value: notesProvider),
+          ],
+          child: const MaterialApp(
+            home: FoldersScreen(),
+          ),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+
+      // Verify SliverAppBar with title
+      expect(find.byType(SliverAppBar), findsOneWidget);
+      expect(find.text(AppStrings.titleFolders), findsOneWidget);
+
+      // Verify All Folders and custom folder exist
+      expect(find.text(AppStrings.folderAllNotes), findsOneWidget);
+      expect(find.text('Work Project'), findsOneWidget);
+      expect(find.text('1 note'), findsNWidgets(2));
+
+      // Verify all Cards have BorderSide.none
+      final cardFinders = find.byType(Card);
+      expect(cardFinders, findsNWidgets(2)); // 'All Folders' and 'Work Project'
+      for (final element in cardFinders.evaluate()) {
+        final card = element.widget as Card;
+        final shape = card.shape as RoundedRectangleBorder;
+        expect(shape.side, BorderSide.none);
+      }
     });
   });
 }

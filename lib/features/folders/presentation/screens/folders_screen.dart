@@ -13,14 +13,14 @@ import '../../../notes/presentation/widgets/confirmation_dialog.dart';
 import '../../../notes/presentation/widgets/empty_notes_view.dart';
 import '../../domain/entities/folder_entity.dart';
 import '../providers/folders_provider.dart';
-import '../widgets/add_edit_folder_dialog.dart';
+import '../widgets/add_edit_folder_bottom_sheet.dart';
 import '../widgets/folder_tile.dart';
 
 class FoldersScreen extends StatelessWidget {
   const FoldersScreen({super.key});
 
   Future<void> _showAddFolder(BuildContext context) async {
-    final result = await AddEditFolderDialog.show(context);
+    final result = await AddEditFolderBottomSheet.show(context);
     if (result != null && context.mounted) {
       final foldersProvider = context.read<FoldersProvider>();
       await foldersProvider.addFolder(
@@ -38,7 +38,7 @@ class FoldersScreen extends StatelessWidget {
   }
 
   Future<void> _showEditFolder(BuildContext context, FolderEntity folder) async {
-    final result = await AddEditFolderDialog.show(context, folder: folder);
+    final result = await AddEditFolderBottomSheet.show(context, folder: folder);
     if (result != null && context.mounted) {
       final foldersProvider = context.read<FoldersProvider>();
       await foldersProvider.editFolder(
@@ -92,27 +92,8 @@ class FoldersScreen extends StatelessWidget {
     final selectedFolderId = notesProvider.selectedFolderId;
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          AppStrings.titleFolders,
-          style: theme.textTheme.titleLarge?.copyWith(
-            fontWeight: FontWeight.bold,
-            color: colorScheme.onSurface,
-          ),
-        ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.create_new_folder_outlined, size: AppDimensions.iconStandard),
-            tooltip: AppStrings.actionAddFolder,
-            onPressed: () {
-              AppHaptics.lightImpact();
-              _showAddFolder(context);
-            },
-          ),
-          AppSpacing.gapW8,
-        ],
-      ),
       floatingActionButton: FloatingActionButton(
+        shape: const CircleBorder(),
         onPressed: () {
           AppHaptics.lightImpact();
           _showAddFolder(context);
@@ -123,6 +104,47 @@ class FoldersScreen extends StatelessWidget {
       body: CustomScrollView(
         physics: const SmoothMaterialScrollPhysics(),
         slivers: [
+          // 1. Material 3 SliverAppBar with Large Collapsible Title matching Notes & Tasks
+          SliverAppBar(
+            pinned: true,
+            toolbarHeight: AppDimensions.appBarHeight,
+            expandedHeight: AppDimensions.sliverAppBarExpandedHeight,
+            backgroundColor: colorScheme.surface,
+            scrolledUnderElevation: 2,
+            leading: IconButton(
+              icon: const Icon(Icons.arrow_back_rounded),
+              tooltip: AppStrings.tooltipBack,
+              onPressed: () {
+                AppHaptics.lightImpact();
+                context.pop();
+              },
+            ),
+            actions: [
+              IconButton(
+                icon: const Icon(Icons.create_new_folder_outlined, size: AppDimensions.iconStandard),
+                tooltip: AppStrings.actionAddFolder,
+                onPressed: () {
+                  AppHaptics.lightImpact();
+                  _showAddFolder(context);
+                },
+              ),
+              AppSpacing.gapW8,
+            ],
+            flexibleSpace: FlexibleSpaceBar(
+              titlePadding: const EdgeInsetsDirectional.only(
+                start: 56.0,
+                bottom: AppSpacing.space4,
+              ),
+              title: Text(
+                AppStrings.titleFolders,
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: colorScheme.onSurface,
+                ),
+              ),
+            ),
+          ),
+
           const SliverToBoxAdapter(child: AppSpacing.gapH8),
 
           // 'All Folders' option
@@ -143,7 +165,7 @@ class FoldersScreen extends StatelessWidget {
             ),
           ),
 
-          const SliverToBoxAdapter(child: AppSpacing.gapH12),
+          const SliverToBoxAdapter(child: AppSpacing.gapH16),
 
           if (folders.isEmpty)
             SliverFillRemaining(
@@ -162,7 +184,37 @@ class FoldersScreen extends StatelessWidget {
                 ),
               ),
             )
-          else
+          else ...[
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.space4,
+                  vertical: AppSpacing.space2,
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.folder_outlined, size: 14, color: colorScheme.primary),
+                    const SizedBox(width: 6),
+                    Text(
+                      'MY FOLDERS',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        letterSpacing: 1.2,
+                        fontWeight: FontWeight.bold,
+                        color: colorScheme.primary,
+                      ),
+                    ),
+                    const Spacer(),
+                    Text(
+                      '${folders.length}',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: colorScheme.outline,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
             SliverPadding(
               padding: AppSpacing.paddingScreenHorizontal,
               sliver: SliverList.separated(
@@ -189,6 +241,7 @@ class FoldersScreen extends StatelessWidget {
                 },
               ),
             ),
+          ],
 
           const SliverToBoxAdapter(child: AppSpacing.gapH48),
         ],

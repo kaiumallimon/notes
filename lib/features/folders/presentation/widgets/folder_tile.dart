@@ -39,17 +39,13 @@ class FolderTile extends StatelessWidget {
     return Card(
       elevation: 0,
       margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
       color: isSelected
           ? colorScheme.secondaryContainer.withValues(alpha: 0.7)
           : colorScheme.surfaceContainerLow,
-      shape: RoundedRectangleBorder(
+      shape: const RoundedRectangleBorder(
         borderRadius: AppRadius.radiusCard,
-        side: BorderSide(
-          color: isSelected
-              ? colorScheme.primary
-              : colorScheme.outlineVariant.withValues(alpha: 0.5),
-          width: isSelected ? AppDimensions.strokeMedium : AppDimensions.strokeThin,
-        ),
+        side: BorderSide.none,
       ),
       child: InkWell(
         onTap: () {
@@ -60,19 +56,21 @@ class FolderTile extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.space4,
-            vertical: AppSpacing.space3,
+            vertical: 14.0,
           ),
           child: Row(
             children: [
               Container(
-                width: 40,
-                height: 40,
+                width: 44,
+                height: 44,
                 decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.15),
-                  shape: BoxShape.circle,
+                  color: isSelected
+                      ? colorScheme.primary.withValues(alpha: 0.16)
+                      : color.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(12),
                 ),
                 child: Icon(
-                  isAll ? Icons.folder_copy_outlined : Icons.folder_outlined,
+                  isAll ? Icons.folder_copy_rounded : Icons.folder_rounded,
                   size: AppDimensions.iconStandard,
                   color: color,
                 ),
@@ -88,24 +86,32 @@ class FolderTile extends StatelessWidget {
                         fontWeight: FontWeight.w600,
                         color: colorScheme.onSurface,
                       ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    AppSpacing.gapH4,
+                    const SizedBox(height: 4.0),
                     Text(
                       '$noteCount ${noteCount == 1 ? 'note' : 'notes'}',
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: colorScheme.outline,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                   ],
                 ),
               ),
               if (isSelected)
-                Padding(
-                  padding: const EdgeInsets.only(right: AppSpacing.space2),
+                Container(
+                  margin: const EdgeInsets.only(right: 6.0),
+                  padding: const EdgeInsets.all(4.0),
+                  decoration: BoxDecoration(
+                    color: colorScheme.primary,
+                    shape: BoxShape.circle,
+                  ),
                   child: Icon(
                     Icons.check_rounded,
-                    size: AppDimensions.iconSmall,
-                    color: colorScheme.primary,
+                    size: 14,
+                    color: colorScheme.onPrimary,
                   ),
                 ),
               if (!isAll && onEdit != null)
@@ -117,6 +123,9 @@ class FolderTile extends StatelessWidget {
                     onEdit?.call();
                   },
                   visualDensity: VisualDensity.compact,
+                  style: IconButton.styleFrom(
+                    foregroundColor: colorScheme.onSurfaceVariant,
+                  ),
                 ),
               if (!isAll && onDelete != null)
                 IconButton(
