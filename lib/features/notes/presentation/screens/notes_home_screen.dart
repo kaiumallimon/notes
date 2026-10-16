@@ -128,6 +128,7 @@ class _NotesHomeScreenState extends State<NotesHomeScreen> {
                     child: TextField(
                       controller: _searchController,
                       onChanged: notesProvider.setSearchQuery,
+                      textAlignVertical: TextAlignVertical.center,
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: colorScheme.onSurface,
                       ),
