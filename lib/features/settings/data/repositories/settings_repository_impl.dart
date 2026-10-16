@@ -9,12 +9,17 @@ class SettingsRepositoryImpl implements SettingsRepository {
   SettingsRepositoryImpl(this._dataSource);
 
   @override
-  Future<SettingsEntity> getSettings() async {
+  SettingsEntity getSettingsSync() {
     return SettingsEntity(
       themeMode: _dataSource.getThemeMode(),
       useDynamicColor: _dataSource.getUseDynamicColor(),
       isGridView: _dataSource.getIsGridView(),
     );
+  }
+
+  @override
+  Future<SettingsEntity> getSettings() async {
+    return getSettingsSync();
   }
 
   @override

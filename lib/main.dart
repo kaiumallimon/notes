@@ -25,14 +25,14 @@ class NotesApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
-        ChangeNotifierProvider<SettingsProvider>(
-          create: (_) => sl<SettingsProvider>(),
+        ChangeNotifierProvider<SettingsProvider>.value(
+          value: sl<SettingsProvider>(),
         ),
         ChangeNotifierProvider<NotesProvider>(
           create: (_) => sl<NotesProvider>(),
         ),
-        ChangeNotifierProvider<DynamicColorService>(
-          create: (_) => sl<DynamicColorService>(),
+        ChangeNotifierProvider<DynamicColorService>.value(
+          value: sl<DynamicColorService>(),
         ),
       ],
       child: Consumer2<SettingsProvider, DynamicColorService>(

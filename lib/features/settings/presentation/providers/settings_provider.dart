@@ -5,11 +5,11 @@ import '../../domain/repositories/settings_repository.dart';
 class SettingsProvider extends ChangeNotifier {
   final SettingsRepository _repository;
 
-  SettingsEntity _settings = const SettingsEntity();
-  bool _isInitialized = false;
+  late SettingsEntity _settings;
+  final bool _isInitialized = true;
 
   SettingsProvider(this._repository) {
-    _loadSettings();
+    _settings = _repository.getSettingsSync();
   }
 
   SettingsEntity get settings => _settings;
@@ -17,12 +17,6 @@ class SettingsProvider extends ChangeNotifier {
   bool get useDynamicColor => _settings.useDynamicColor;
   bool get isGridView => _settings.isGridView;
   bool get isInitialized => _isInitialized;
-
-  Future<void> _loadSettings() async {
-    _settings = await _repository.getSettings();
-    _isInitialized = true;
-    notifyListeners();
-  }
 
   Future<void> setThemeMode(ThemeMode mode) async {
     _settings = _settings.copyWith(themeMode: mode);

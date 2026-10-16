@@ -98,7 +98,9 @@ class DynamicColorService extends ChangeNotifier with WidgetsBindingObserver {
 
   void _processColorData(Map<String, dynamic> data) {
     try {
-      final seedInt = data['seedColor'] as int? ?? data['primary'] as int?;
+      final seedInt = data['wallpaperColor'] as int? ??
+          data['seedColor'] as int? ??
+          data['primary'] as int?;
       if (seedInt != null) {
         final seedColor = Color(seedInt);
         final light = ColorScheme.fromSeed(seedColor: seedColor, brightness: Brightness.light);

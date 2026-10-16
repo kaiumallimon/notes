@@ -82,12 +82,11 @@ abstract final class ServiceLocator {
       ),
     );
 
-    sl.registerLazySingleton(
-      () => SettingsProvider(sl<SettingsRepository>()),
-    );
+    final settingsProvider = SettingsProvider(sl<SettingsRepository>());
+    sl.registerSingleton<SettingsProvider>(settingsProvider);
 
-    sl.registerLazySingleton(
-      () => DynamicColorService(),
-    );
+    final dynamicColorService = DynamicColorService();
+    await dynamicColorService.init();
+    sl.registerSingleton<DynamicColorService>(dynamicColorService);
   }
 }

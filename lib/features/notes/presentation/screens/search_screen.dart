@@ -13,6 +13,7 @@ import '../../../settings/presentation/providers/settings_provider.dart';
 import '../providers/search_provider.dart';
 import '../widgets/empty_notes_view.dart';
 import '../widgets/note_card.dart';
+import '../../../../core/widgets/ios26_app_bar.dart';
 
 class SearchScreen extends StatefulWidget {
   const SearchScreen({super.key});
@@ -47,13 +48,10 @@ class _SearchScreenState extends State<SearchScreen> {
     return ChangeNotifierProvider.value(
       value: _searchProvider,
       child: Scaffold(
-        appBar: AppBar(
-          leading: IconButton(
-            icon: const Icon(LucideIcons.arrowLeft, size: AppDimensions.iconStandard),
-            tooltip: AppStrings.tooltipBack,
-            onPressed: () => context.pop(),
-          ),
-          title: TextField(
+        appBar: IOS26AppBar(
+          showBack: true,
+          onBack: () => context.pop(),
+          titleWidget: TextField(
             controller: _textController,
             autofocus: true,
             style: theme.textTheme.bodyLarge?.copyWith(
@@ -74,15 +72,14 @@ class _SearchScreenState extends State<SearchScreen> {
           ),
           actions: [
             if (_textController.text.isNotEmpty)
-              IconButton(
-                icon: const Icon(LucideIcons.x, size: AppDimensions.iconStandard),
+              IOS26AppBarAction(
+                icon: LucideIcons.x,
                 tooltip: AppStrings.actionClear,
                 onPressed: () {
                   _textController.clear();
                   _searchProvider.clear();
                 },
               ),
-            AppSpacing.gapW8,
           ],
         ),
         body: Consumer<SearchNotesProvider>(

@@ -65,10 +65,10 @@ class MainActivity : FlutterActivity() {
         notifyColorsChanged()
     }
 
-    private fun notifyColorsChanged() {
+    private fun notifyColorsChanged(overrideColors: WallpaperColors? = null) {
         mainHandler.post {
             try {
-                val colors = extractDynamicColors()
+                val colors = extractDynamicColors(overrideColors)
                 if (colors != null) {
                     eventSink?.success(colors)
                 }
@@ -78,55 +78,47 @@ class MainActivity : FlutterActivity() {
         }
     }
 
-    private fun extractDynamicColors(): Map<String, Any>? {
+    private fun extractDynamicColors(overrideColors: WallpaperColors? = null): Map<String, Any>? {
         val result = mutableMapOf<String, Any>()
 
-        // 1. Android 12+ (API 31+): Extract Monet system accent and tonal palette
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        // 1. Direct Wallpaper extraction from WallpaperManager (Android 8.1+ / API 27+)
+        // This directly captures the user's active home screen wallpaper colors
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+            try {
+                val wallpaperManager = getSystemService(Context.WALLPAPER_SERVICE) as? WallpaperManager
+                val wpColors = overrideColors ?: wallpaperManager?.getWallpaperColors(WallpaperManager.FLAG_SYSTEM)
+                val wpPrimary = wpColors?.primaryColor?.toArgb()
+                if (wpPrimary != null) {
+                    val primaryLong = (wpPrimary.toLong() and 0xFFFFFFFFL) or 0xFF000000L
+                    result["seedColor"] = primaryLong
+                    result["wallpaperColor"] = primaryLong
+                    result["primary"] = primaryLong
+                }
+                val wpSecondary = wpColors?.secondaryColor?.toArgb()
+                if (wpSecondary != null) {
+                    result["secondary"] = (wpSecondary.toLong() and 0xFFFFFFFFL) or 0xFF000000L
+                }
+                val wpTertiary = wpColors?.tertiaryColor?.toArgb()
+                if (wpTertiary != null) {
+                    result["tertiary"] = (wpTertiary.toLong() and 0xFFFFFFFFL) or 0xFF000000L
+                }
+            } catch (e: Exception) {
+                // Ignore WallpaperManager exceptions
+            }
+        }
+
+        // 2. Fallback to Android 12+ (API 31+) Monet system accents if wallpaper colors unavailable
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !result.containsKey("seedColor")) {
             try {
                 val res = resources
                 val currentTheme = theme
 
-                // Core Monet accent colors
                 val primaryAccent = res.getColor(android.R.color.system_accent1_500, currentTheme)
-                val primaryContainer = res.getColor(android.R.color.system_accent1_100, currentTheme)
-                val secondaryAccent = res.getColor(android.R.color.system_accent2_500, currentTheme)
-                val secondaryContainer = res.getColor(android.R.color.system_accent2_100, currentTheme)
-                val tertiaryAccent = res.getColor(android.R.color.system_accent3_500, currentTheme)
-                val tertiaryContainer = res.getColor(android.R.color.system_accent3_100, currentTheme)
-
-                // Neutral surfaces
-                val neutralSurface = res.getColor(android.R.color.system_neutral1_900, currentTheme)
-                val neutralVariant = res.getColor(android.R.color.system_neutral2_500, currentTheme)
-
-                result["primary"] = primaryAccent
-                result["primaryContainer"] = primaryContainer
-                result["secondary"] = secondaryAccent
-                result["secondaryContainer"] = secondaryContainer
-                result["tertiary"] = tertiaryAccent
-                result["tertiaryContainer"] = tertiaryContainer
-                result["surface"] = neutralSurface
-                result["outline"] = neutralVariant
-                result["seedColor"] = primaryAccent
+                val primaryLong = (primaryAccent.toLong() and 0xFFFFFFFFL) or 0xFF000000L
+                result["seedColor"] = primaryLong
+                result["primary"] = primaryLong
             } catch (e: Exception) {
-                // Fall through to WallpaperManager
-            }
-        }
-
-        // 2. Android 8.1+ (API 27+): Extract primary wallpaper seed from WallpaperManager
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
-            try {
-                val wallpaperManager = getSystemService(Context.WALLPAPER_SERVICE) as? WallpaperManager
-                val wpColors = wallpaperManager?.getWallpaperColors(WallpaperManager.FLAG_SYSTEM)
-                val wpPrimary = wpColors?.primaryColor?.toArgb()
-                if (wpPrimary != null) {
-                    if (!result.containsKey("seedColor")) {
-                        result["seedColor"] = wpPrimary
-                    }
-                    result["wallpaperColor"] = wpPrimary
-                }
-            } catch (e: Exception) {
-                // Ignore WallpaperManager exceptions
+                // Fall through
             }
         }
 
@@ -137,9 +129,9 @@ class MainActivity : FlutterActivity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
             try {
                 val wallpaperManager = getSystemService(Context.WALLPAPER_SERVICE) as? WallpaperManager
-                val listener = WallpaperManager.OnColorsChangedListener { _: WallpaperColors?, which: Int ->
+                val listener = WallpaperManager.OnColorsChangedListener { colors: WallpaperColors?, which: Int ->
                     if ((which and WallpaperManager.FLAG_SYSTEM) != 0) {
-                        notifyColorsChanged()
+                        notifyColorsChanged(colors)
                     }
                 }
                 wallpaperListener = listener
