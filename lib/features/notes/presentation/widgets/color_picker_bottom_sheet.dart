@@ -24,6 +24,7 @@ class ColorPickerBottomSheet extends StatelessWidget {
     return showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      showDragHandle: false, // Prevent duplicate automatic drag indicator
       backgroundColor: theme.colorScheme.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24.0)),
@@ -46,18 +47,18 @@ class ColorPickerBottomSheet extends StatelessWidget {
     return SafeArea(
       child: ConstrainedBox(
         constraints: BoxConstraints(
-          maxHeight: screenHeight * 0.78,
+          maxHeight: screenHeight * 0.75,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Top Drag Handle
+            // Single Clean Top Drag Handle
             Center(
               child: Container(
                 width: 36.0,
                 height: 4.0,
-                margin: const EdgeInsets.only(top: 12.0, bottom: 8.0),
+                margin: const EdgeInsets.only(top: 12.0, bottom: 6.0),
                 decoration: BoxDecoration(
                   color: colorScheme.outlineVariant.withValues(alpha: 0.6),
                   borderRadius: BorderRadius.circular(2.0),
@@ -67,7 +68,7 @@ class ColorPickerBottomSheet extends StatelessWidget {
 
             // Header Title and Close
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+              padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 6.0),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -88,18 +89,18 @@ class ColorPickerBottomSheet extends StatelessWidget {
               ),
             ),
 
-            AppSpacing.gapH8,
+            AppSpacing.gapH4,
 
-            // 9:16 Scrollable Cards Grid (2 cards per row)
+            // Compact 3-Column Grid without dimmed overlay on the cards
             Expanded(
               child: GridView.builder(
-                padding: const EdgeInsets.fromLTRB(16.0, 4.0, 16.0, 20.0),
+                padding: const EdgeInsets.fromLTRB(16.0, 4.0, 16.0, 24.0),
                 physics: const BouncingScrollPhysics(),
                 gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2,
-                  childAspectRatio: 9 / 16,
-                  crossAxisSpacing: 12.0,
-                  mainAxisSpacing: 12.0,
+                  crossAxisCount: 3,
+                  childAspectRatio: 0.72,
+                  crossAxisSpacing: 10.0,
+                  mainAxisSpacing: 14.0,
                 ),
                 itemCount: AppColors.noteColorPresets.length,
                 itemBuilder: (context, index) {
@@ -109,126 +110,104 @@ class ColorPickerBottomSheet extends StatelessWidget {
                       ? colorScheme.surfaceContainerHighest
                       : preset.resolve(brightness);
 
-                  return Card(
-                    elevation: isSelected ? 4 : 0,
-                    margin: EdgeInsets.zero,
-                    clipBehavior: Clip.antiAlias,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16.0),
-                      side: BorderSide(
-                        color: isSelected
-                            ? colorScheme.primary
-                            : colorScheme.outlineVariant.withValues(alpha: 0.35),
-                        width: isSelected ? 2.5 : 1.0,
-                      ),
-                    ),
-                    child: InkWell(
-                      onTap: () {
-                        AppHaptics.selectionClick();
-                        onColorSelected(preset.id);
-                        Navigator.pop(context);
-                      },
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          // 1. Background Visual: Image with Dimming or Solid Color
-                          if (preset.isImageTheme) ...[
-                            Image.asset(
-                              preset.imageAsset!,
-                              fit: BoxFit.cover,
-                              errorBuilder: (context, error, stackTrace) => Container(
-                                color: solidColor,
-                                child: const Center(
-                                  child: Icon(Icons.broken_image_outlined, size: 32),
-                                ),
+                  return GestureDetector(
+                    onTap: () {
+                      AppHaptics.selectionClick();
+                      onColorSelected(preset.id);
+                      Navigator.pop(context);
+                    },
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // Card Preview (No dark gradient overlay)
+                        Expanded(
+                          child: Card(
+                            elevation: 0,
+                            margin: EdgeInsets.zero,
+                            clipBehavior: Clip.antiAlias,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14.0),
+                              side: BorderSide(
+                                color: isSelected
+                                    ? colorScheme.primary
+                                    : colorScheme.outlineVariant.withValues(alpha: 0.4),
+                                width: isSelected ? 2.5 : 1.0,
                               ),
                             ),
-                            Container(
-                              color: preset.scrimColor.withValues(alpha: preset.scrimOpacity),
-                            ),
-                          ] else ...[
-                            Container(
-                              color: solidColor,
-                              child: preset.id == 0
-                                  ? Center(
-                                      child: Icon(
-                                        Icons.format_color_reset_outlined,
-                                        size: 32,
-                                        color: colorScheme.outline,
+                            child: Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                if (preset.isImageTheme) ...[
+                                  Image.asset(
+                                    preset.imageAsset!,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (context, error, stackTrace) => Container(
+                                      color: solidColor,
+                                      child: const Center(
+                                        child: Icon(Icons.broken_image_outlined, size: 24),
                                       ),
-                                    )
-                                  : null,
-                            ),
-                          ],
-
-                          // 2. Selection Badge (Top Right)
-                          if (isSelected)
-                            Positioned(
-                              top: 10,
-                              right: 10,
-                              child: Container(
-                                padding: const EdgeInsets.all(4),
-                                decoration: BoxDecoration(
-                                  color: colorScheme.primary,
-                                  shape: BoxShape.circle,
-                                  boxShadow: [
-                                    BoxShadow(
-                                      color: Colors.black.withValues(alpha: 0.3),
-                                      blurRadius: 4,
-                                      offset: const Offset(0, 2),
                                     ),
-                                  ],
-                                ),
-                                child: Icon(
-                                  Icons.check_rounded,
-                                  size: 14,
-                                  color: colorScheme.onPrimary,
-                                ),
-                              ),
-                            ),
+                                  ),
+                                ] else ...[
+                                  Container(
+                                    color: solidColor,
+                                    child: preset.id == 0
+                                        ? Center(
+                                            child: Icon(
+                                              Icons.format_color_reset_outlined,
+                                              size: 24,
+                                              color: colorScheme.outline,
+                                            ),
+                                          )
+                                        : null,
+                                  ),
+                                ],
 
-                          // 3. Name at the bottom of the card
-                          Positioned(
-                            left: 0,
-                            right: 0,
-                            bottom: 0,
-                            child: Container(
-                              padding: const EdgeInsets.fromLTRB(8, 20, 8, 12),
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  begin: Alignment.topCenter,
-                                  end: Alignment.bottomCenter,
-                                  colors: preset.isImageTheme
-                                      ? [
-                                          Colors.transparent,
-                                          Colors.black.withValues(alpha: 0.8),
-                                        ]
-                                      : [
-                                          Colors.transparent,
-                                          (preset.id == 0
-                                                  ? colorScheme.surfaceContainerHigh
-                                                  : solidColor)
-                                              .withValues(alpha: 0.95),
+                                // Selection checkmark badge
+                                if (isSelected)
+                                  Positioned(
+                                    top: 6,
+                                    right: 6,
+                                    child: Container(
+                                      padding: const EdgeInsets.all(3),
+                                      decoration: BoxDecoration(
+                                        color: colorScheme.primary,
+                                        shape: BoxShape.circle,
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: Colors.black.withValues(alpha: 0.25),
+                                            blurRadius: 3,
+                                            offset: const Offset(0, 1),
+                                          ),
                                         ],
-                                ),
-                              ),
-                              child: Text(
-                                preset.name,
-                                textAlign: TextAlign.center,
-                                style: theme.textTheme.labelMedium?.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                  color: preset.isImageTheme
-                                      ? Colors.white
-                                      : colorScheme.onSurface,
-                                  letterSpacing: 0.2,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
+                                      ),
+                                      child: Icon(
+                                        Icons.check_rounded,
+                                        size: 13,
+                                        color: colorScheme.onPrimary,
+                                      ),
+                                    ),
+                                  ),
+                              ],
                             ),
                           ),
-                        ],
-                      ),
+                        ),
+                        const SizedBox(height: 5.0),
+                        // Clean readable label below the card
+                        Text(
+                          preset.name,
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                            color: isSelected
+                                ? colorScheme.primary
+                                : colorScheme.onSurfaceVariant,
+                            letterSpacing: 0.1,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
                     ),
                   );
                 },

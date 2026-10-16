@@ -1266,13 +1266,13 @@ void main() {
       // Verify title is "Change note color"
       expect(find.text(AppStrings.tooltipColorPicker), findsOneWidget);
 
-      // Verify GridView exists with 2 columns and 9:16 aspect ratio
+      // Verify GridView exists with 3 columns and compact aspect ratio
       final gridViewFinder = find.byType(GridView);
       expect(gridViewFinder, findsOneWidget);
       final gridView = tester.widget<GridView>(gridViewFinder);
       final delegate = gridView.gridDelegate as SliverGridDelegateWithFixedCrossAxisCount;
-      expect(delegate.crossAxisCount, 2);
-      expect(delegate.childAspectRatio, 9 / 16);
+      expect(delegate.crossAxisCount, 3);
+      expect(delegate.childAspectRatio, 0.72);
 
       // Verify theme names at the bottom of cards
       expect(find.text('Default'), findsOneWidget);
