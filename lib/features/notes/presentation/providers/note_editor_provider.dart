@@ -13,6 +13,7 @@ class NoteEditorProvider extends ChangeNotifier {
   late bool _isPinned;
   late bool _isArchived;
   late List<String> _tags;
+  String? _folderId;
   late DateTime _createdAt;
   late DateTime _updatedAt;
   bool _isNew = true;
@@ -27,6 +28,7 @@ class NoteEditorProvider extends ChangeNotifier {
   bool get isPinned => _isPinned;
   bool get isArchived => _isArchived;
   List<String> get tags => List.unmodifiable(_tags);
+  String? get folderId => _folderId;
   DateTime get createdAt => _createdAt;
   DateTime get updatedAt => _updatedAt;
   bool get isNew => _isNew;
@@ -42,6 +44,7 @@ class NoteEditorProvider extends ChangeNotifier {
       _isPinned = initialNote.isPinned;
       _isArchived = initialNote.isArchived;
       _tags = List.from(initialNote.tags);
+      _folderId = initialNote.folderId;
       _createdAt = initialNote.createdAt;
       _updatedAt = initialNote.updatedAt;
       _isNew = false;
@@ -53,6 +56,7 @@ class NoteEditorProvider extends ChangeNotifier {
       _isPinned = false;
       _isArchived = false;
       _tags = [];
+      _folderId = null;
       _createdAt = DateTime.now();
       _updatedAt = DateTime.now();
       _isNew = true;
@@ -80,6 +84,14 @@ class NoteEditorProvider extends ChangeNotifier {
   void setColorIndex(int index) {
     if (_colorIndex != index) {
       _colorIndex = index;
+      _hasModified = true;
+      notifyListeners();
+    }
+  }
+
+  void setFolderId(String? id) {
+    if (_folderId != id) {
+      _folderId = id;
       _hasModified = true;
       notifyListeners();
     }
@@ -126,6 +138,7 @@ class NoteEditorProvider extends ChangeNotifier {
       isArchived: _isArchived,
       colorIndex: _colorIndex,
       tags: _tags,
+      folderId: _folderId,
     );
   }
 

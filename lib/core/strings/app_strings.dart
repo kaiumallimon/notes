@@ -15,6 +15,7 @@ abstract final class AppStrings {
   // Screen Titles
   static const String titleNotes = 'All Notes';
   static const String titleTasks = 'Tasks';
+  static const String titleFolders = 'Folders';
   static const String titleArchive = 'Archived Notes';
   static const String titleSearch = 'Search Notes';
   static const String titleSettings = 'Settings';
@@ -29,6 +30,9 @@ abstract final class AppStrings {
   static const String taskTitleHint = 'What needs to be done?';
   static const String taskDescriptionHint = 'Add details (optional)';
   static const String taskDueDate = 'Due date';
+  static const String folderNameHint = 'Folder name';
+  static const String folderDefaultName = 'Untitled Folder';
+  static const String folderAllNotes = 'All Folders';
 
   // Actions
   static const String actionSave = 'Save';
@@ -48,12 +52,15 @@ abstract final class AppStrings {
   static const String actionClose = 'Close';
   static const String actionAddTask = 'Add Task';
   static const String actionEditTask = 'Edit Task';
+  static const String actionAddFolder = 'New Folder';
+  static const String actionEditFolder = 'Edit Folder';
 
   // Filter Chips & Categories
   static const String filterAll = 'All';
   static const String filterPinned = 'Pinned';
   static const String filterRecent = 'Recent';
   static const String filterArchived = 'Archived';
+  static const String filterFolderPrefix = 'Folder: ';
 
   // Note Metadata & Badges
   static const String sectionPinned = 'Pinned';
@@ -70,6 +77,8 @@ abstract final class AppStrings {
   static const String emptyNotesSubtitle = 'Tap the create button to write your first note.';
   static const String emptyTasksTitle = 'No tasks yet';
   static const String emptyTasksSubtitle = 'Stay organized by adding your first task.';
+  static const String emptyFoldersTitle = 'No folders yet';
+  static const String emptyFoldersSubtitle = 'Create folders to group and categorize your notes.';
   static const String emptyArchiveTitle = 'Archive is empty';
   static const String emptyArchiveSubtitle = 'Notes you archive will appear safely here.';
   static const String emptySearchTitle = 'No matching notes';
@@ -105,6 +114,9 @@ abstract final class AppStrings {
   static const String dialogDeleteTaskTitle = 'Delete this task?';
   static const String dialogDeleteTaskMessage =
       'This task will be permanently removed. This action cannot be undone.';
+  static const String dialogDeleteFolderTitle = 'Delete this folder?';
+  static const String dialogDeleteFolderMessage =
+      'Notes inside this folder will not be deleted, but will become unassigned.';
   static const String dialogDiscardTitle = 'Discard changes?';
   static const String dialogDiscardMessage =
       'You have unsaved changes in this note. Are you sure you want to discard them?';
@@ -118,6 +130,9 @@ abstract final class AppStrings {
   static const String snackbarNoteUnpinned = 'Note unpinned';
   static const String snackbarTaskDeleted = 'Task deleted';
   static const String snackbarTaskCompleted = 'Task marked as completed';
+  static const String snackbarFolderCreated = 'Folder created';
+  static const String snackbarFolderUpdated = 'Folder updated';
+  static const String snackbarFolderDeleted = 'Folder deleted';
 
   // Errors & Failures
   static const String errorGeneric = 'An unexpected error occurred. Please try again.';
@@ -125,10 +140,12 @@ abstract final class AppStrings {
   static const String errorNoteNotFound = 'The requested note could not be found.';
   static const String errorEmptyNote = 'Cannot save a completely empty note.';
   static const String errorEmptyTask = 'Task title cannot be empty.';
+  static const String errorEmptyFolderName = 'Folder name cannot be empty.';
 
   // Tooltips
   static const String tooltipNewNote = 'Create new note';
   static const String tooltipNewTask = 'Add new task';
+  static const String tooltipFolders = 'Folders';
   static const String tooltipMore = 'More options';
   static const String tooltipSearch = 'Search notes';
   static const String tooltipToggleLayout = 'Switch layout mode';

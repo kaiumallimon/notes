@@ -12,6 +12,7 @@ class NoteModel {
   final bool isArchived;
   final int colorIndex;
   final List<String> tags;
+  final String? folderId;
 
   const NoteModel({
     required this.id,
@@ -23,6 +24,7 @@ class NoteModel {
     this.isArchived = false,
     this.colorIndex = 0,
     this.tags = const [],
+    this.folderId,
   });
 
   /// Map to domain entity
@@ -37,6 +39,7 @@ class NoteModel {
       isArchived: isArchived,
       colorIndex: colorIndex,
       tags: tags,
+      folderId: folderId,
     );
   }
 
@@ -52,6 +55,7 @@ class NoteModel {
       isArchived: entity.isArchived,
       colorIndex: entity.colorIndex,
       tags: entity.tags,
+      folderId: entity.folderId,
     );
   }
 
@@ -66,6 +70,7 @@ class NoteModel {
       'isArchived': isArchived,
       'colorIndex': colorIndex,
       'tags': tags,
+      'folderId': folderId,
     };
   }
 
@@ -80,6 +85,7 @@ class NoteModel {
       isArchived: map['isArchived'] as bool? ?? false,
       colorIndex: map['colorIndex'] as int? ?? 0,
       tags: (map['tags'] as List?)?.map((e) => e.toString()).toList() ?? const [],
+      folderId: map['folderId'] as String?,
     );
   }
 }
@@ -105,13 +111,14 @@ class NoteModelAdapter extends TypeAdapter<NoteModel> {
       isArchived: fields[6] as bool? ?? false,
       colorIndex: fields[7] as int? ?? 0,
       tags: (fields[8] as List?)?.cast<String>() ?? const [],
+      folderId: fields[9] as String?,
     );
   }
 
   @override
   void write(BinaryWriter writer, NoteModel obj) {
     writer
-      ..writeByte(9)
+      ..writeByte(10)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -129,6 +136,8 @@ class NoteModelAdapter extends TypeAdapter<NoteModel> {
       ..writeByte(7)
       ..write(obj.colorIndex)
       ..writeByte(8)
-      ..write(obj.tags);
+      ..write(obj.tags)
+      ..writeByte(9)
+      ..write(obj.folderId);
   }
 }

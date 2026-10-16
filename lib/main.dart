@@ -6,6 +6,7 @@ import 'core/router/app_router.dart';
 import 'core/strings/app_strings.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/dynamic_color_service.dart';
+import 'features/folders/presentation/providers/folders_provider.dart';
 import 'features/notes/presentation/providers/notes_provider.dart';
 import 'features/settings/presentation/providers/settings_provider.dart';
 import 'features/tasks/presentation/providers/tasks_provider.dart';
@@ -28,6 +29,9 @@ class NotesApp extends StatelessWidget {
       providers: [
         ChangeNotifierProvider<SettingsProvider>.value(
           value: sl<SettingsProvider>(),
+        ),
+        ChangeNotifierProvider<FoldersProvider>.value(
+          value: sl<FoldersProvider>(),
         ),
         ChangeNotifierProvider<NotesProvider>(
           create: (_) => sl<NotesProvider>(),

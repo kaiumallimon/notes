@@ -10,6 +10,7 @@ class NoteEntity {
   final bool isArchived;
   final int colorIndex;
   final List<String> tags;
+  final String? folderId;
 
   const NoteEntity({
     required this.id,
@@ -21,6 +22,7 @@ class NoteEntity {
     this.isArchived = false,
     this.colorIndex = 0,
     this.tags = const [],
+    this.folderId,
   });
 
   bool get isEmpty => title.trim().isEmpty && content.trim().isEmpty;
@@ -36,6 +38,7 @@ class NoteEntity {
     bool? isArchived,
     int? colorIndex,
     List<String>? tags,
+    String? folderId,
   }) {
     return NoteEntity(
       id: id ?? this.id,
@@ -47,6 +50,7 @@ class NoteEntity {
       isArchived: isArchived ?? this.isArchived,
       colorIndex: colorIndex ?? this.colorIndex,
       tags: tags ?? this.tags,
+      folderId: folderId ?? this.folderId,
     );
   }
 
@@ -61,8 +65,9 @@ class NoteEntity {
           isPinned == other.isPinned &&
           isArchived == other.isArchived &&
           colorIndex == other.colorIndex &&
+          folderId == other.folderId &&
           updatedAt == other.updatedAt;
 
   @override
-  int get hashCode => Object.hash(id, title, content, isPinned, isArchived, colorIndex, updatedAt);
+  int get hashCode => Object.hash(id, title, content, isPinned, isArchived, colorIndex, folderId, updatedAt);
 }

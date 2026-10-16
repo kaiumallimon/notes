@@ -9,6 +9,13 @@ import 'package:notes/core/constants/app_radius.dart';
 import 'package:notes/core/constants/app_spacing.dart';
 import 'package:notes/core/strings/app_strings.dart';
 import 'package:notes/core/theme/motion_physics.dart';
+import 'package:notes/features/folders/data/models/folder_model.dart';
+import 'package:notes/features/folders/domain/entities/folder_entity.dart';
+import 'package:notes/features/folders/domain/repositories/folder_repository.dart';
+import 'package:notes/features/folders/domain/usecases/delete_folder_usecase.dart';
+import 'package:notes/features/folders/domain/usecases/get_folders_usecase.dart';
+import 'package:notes/features/folders/domain/usecases/save_folder_usecase.dart';
+import 'package:notes/features/folders/presentation/providers/folders_provider.dart';
 import 'package:notes/features/notes/data/models/note_model.dart';
 import 'package:notes/features/notes/domain/entities/note_entity.dart';
 import 'package:notes/features/tasks/data/models/task_model.dart';
@@ -132,6 +139,51 @@ void main() {
       expect(reconstructed.id, entity.id);
       expect(reconstructed.title, entity.title);
       expect(reconstructed.isDone, entity.isDone);
+    });
+
+    test('FolderModel serialization without code generator is lossless', () {
+      final now = DateTime.now();
+      final entity = FolderEntity(
+        id: 'folder-101',
+        name: 'Work Projects',
+        colorIndex: 3,
+        createdAt: now,
+      );
+
+      final model = FolderModel.fromEntity(entity);
+      expect(model.id, entity.id);
+      expect(model.name, entity.name);
+      expect(model.colorIndex, 3);
+      expect(model.createdAtMillis, now.millisecondsSinceEpoch);
+
+      final reconstructed = model.toEntity();
+      expect(reconstructed.id, entity.id);
+      expect(reconstructed.name, entity.name);
+      expect(reconstructed.colorIndex, 3);
+      expect(reconstructed.createdAt.millisecondsSinceEpoch, entity.createdAt.millisecondsSinceEpoch);
+    });
+
+    test('NoteEntity preserves folderId in copyWith and model conversion', () {
+      final now = DateTime.now();
+      final note = NoteEntity(
+        id: 'note-folder',
+        title: 'Meeting Notes',
+        content: 'Folder linked note',
+        createdAt: now,
+        updatedAt: now,
+        folderId: 'folder-work',
+      );
+
+      expect(note.folderId, 'folder-work');
+
+      final copied = note.copyWith(folderId: 'folder-personal');
+      expect(copied.folderId, 'folder-personal');
+
+      final model = NoteModel.fromEntity(note);
+      expect(model.folderId, 'folder-work');
+
+      final backToEntity = model.toEntity();
+      expect(backToEntity.folderId, 'folder-work');
     });
   });
 
@@ -371,6 +423,42 @@ void main() {
       expect(find.text(AppStrings.titleSettings), findsOneWidget);
     });
   });
+
+  group('Folders Provider Clean Architecture Tests', () {
+    test('Adding, editing, and deleting folders updates state reactively', () async {
+      final fakeRepo = _FakeFolderRepository([]);
+      final provider = FoldersProvider(
+        GetFoldersUseCase(fakeRepo),
+        SaveFolderUseCase(fakeRepo),
+        DeleteFolderUseCase(fakeRepo),
+      );
+
+      await provider.loadFolders();
+      expect(provider.folders, isEmpty);
+
+      // Add folder
+      await provider.addFolder('Design', colorIndex: 2);
+      expect(provider.folders.length, 1);
+      expect(provider.folders.first.name, 'Design');
+      expect(provider.folders.first.colorIndex, 2);
+
+      final folderId = provider.folders.first.id;
+
+      // Edit folder
+      await provider.editFolder(folderId, 'Design System', colorIndex: 4);
+      expect(provider.folders.first.name, 'Design System');
+      expect(provider.folders.first.colorIndex, 4);
+
+      // Select folder
+      provider.selectFolder(folderId);
+      expect(provider.selectedFolderId, folderId);
+
+      // Delete folder clears selection if active
+      await provider.deleteFolder(folderId);
+      expect(provider.folders, isEmpty);
+      expect(provider.selectedFolderId, isNull);
+    });
+  });
 }
 
 class _FakeTaskRepository implements TaskRepository {
@@ -422,3 +510,42 @@ class _FakeTaskRepository implements TaskRepository {
     _tasks.clear();
   }
 }
+
+class _FakeFolderRepository implements FolderRepository {
+  final List<FolderEntity> _folders;
+
+  _FakeFolderRepository(List<FolderEntity> initial) : _folders = List.from(initial);
+
+  @override
+  Future<List<FolderEntity>> getFolders() async => List.unmodifiable(_folders);
+
+  @override
+  Future<FolderEntity?> getFolderById(String id) async {
+    try {
+      return _folders.firstWhere((f) => f.id == id);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
+  Future<void> saveFolder(FolderEntity folder) async {
+    final idx = _folders.indexWhere((f) => f.id == folder.id);
+    if (idx >= 0) {
+      _folders[idx] = folder;
+    } else {
+      _folders.add(folder);
+    }
+  }
+
+  @override
+  Future<void> deleteFolder(String id) async {
+    _folders.removeWhere((f) => f.id == id);
+  }
+
+  @override
+  Future<void> clearAll() async {
+    _folders.clear();
+  }
+}
+

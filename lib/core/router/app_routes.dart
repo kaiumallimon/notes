@@ -17,4 +17,7 @@ abstract final class AppRoutes {
 
   static const String settings = '/settings';
   static const String settingsName = 'settings';
+
+  static const String folders = '/folders';
+  static const String foldersName = 'folders';
 }

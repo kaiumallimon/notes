@@ -15,6 +15,7 @@ import '../providers/note_editor_provider.dart';
 import '../providers/notes_provider.dart';
 import '../widgets/color_picker_bottom_sheet.dart';
 import '../widgets/confirmation_dialog.dart';
+import '../../../folders/presentation/providers/folders_provider.dart';
 
 class NoteEditorScreen extends StatefulWidget {
   final NoteEntity? initialNote;
@@ -95,6 +96,55 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     }
   }
 
+  void _showFolderPicker(BuildContext context, NoteEditorProvider editor) {
+    final foldersProvider = context.read<FoldersProvider>();
+    final folders = foldersProvider.folders;
+
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: AppRadius.radiusBottomSheet,
+      ),
+      builder: (sheetContext) {
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              AppSpacing.gapH12,
+              Text(
+                AppStrings.titleFolders,
+                style: Theme.of(sheetContext).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+              ),
+              AppSpacing.gapH8,
+              ListTile(
+                leading: const Icon(LucideIcons.folderX),
+                title: const Text('None (Unassigned)'),
+                trailing: editor.folderId == null ? const Icon(LucideIcons.check) : null,
+                onTap: () {
+                  editor.setFolderId(null);
+                  Navigator.pop(sheetContext);
+                },
+              ),
+              for (final folder in folders)
+                ListTile(
+                  leading: const Icon(LucideIcons.folder),
+                  title: Text(folder.name),
+                  trailing: editor.folderId == folder.id ? const Icon(LucideIcons.check) : null,
+                  onTap: () {
+                    editor.setFolderId(folder.id);
+                    Navigator.pop(sheetContext);
+                  },
+                ),
+              AppSpacing.gapH16,
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider.value(
@@ -128,6 +178,15 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                   onPressed: _handleSaveAndExit,
                 ),
                 actions: [
+                  IconButton(
+                    icon: Icon(
+                      LucideIcons.folder,
+                      size: AppDimensions.iconStandard,
+                      color: editor.folderId != null ? colorScheme.primary : colorScheme.onSurfaceVariant,
+                    ),
+                    tooltip: AppStrings.titleFolders,
+                    onPressed: () => _showFolderPicker(context, editor),
+                  ),
                   IconButton(
                     icon: Icon(
                       LucideIcons.pin,

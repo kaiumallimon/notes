@@ -3,6 +3,14 @@ import 'package:hive_flutter/hive_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../theme/dynamic_color_service.dart';
+import '../../features/folders/data/datasources/folder_local_datasource.dart';
+import '../../features/folders/data/models/folder_model.dart';
+import '../../features/folders/data/repositories/folder_repository_impl.dart';
+import '../../features/folders/domain/repositories/folder_repository.dart';
+import '../../features/folders/domain/usecases/delete_folder_usecase.dart';
+import '../../features/folders/domain/usecases/get_folders_usecase.dart';
+import '../../features/folders/domain/usecases/save_folder_usecase.dart';
+import '../../features/folders/presentation/providers/folders_provider.dart';
 import '../../features/notes/data/datasources/note_local_datasource.dart';
 import '../../features/notes/data/models/note_model.dart';
 import '../../features/notes/data/repositories/note_repository_impl.dart';
@@ -43,6 +51,9 @@ abstract final class ServiceLocator {
     final Box<TaskModel> tasksBox = await TaskLocalDataSourceImpl.openBox();
     sl.registerSingleton<Box<TaskModel>>(tasksBox);
 
+    final Box<FolderModel> foldersBox = await FolderLocalDataSourceImpl.openBox();
+    sl.registerSingleton<Box<FolderModel>>(foldersBox);
+
     final SharedPreferences sharedPreferences = await SharedPreferences.getInstance();
     sl.registerSingleton<SharedPreferences>(sharedPreferences);
 
@@ -52,6 +63,9 @@ abstract final class ServiceLocator {
     );
     sl.registerLazySingleton<TaskLocalDataSource>(
       () => TaskLocalDataSourceImpl(sl<Box<TaskModel>>()),
+    );
+    sl.registerLazySingleton<FolderLocalDataSource>(
+      () => FolderLocalDataSourceImpl(sl<Box<FolderModel>>()),
     );
     sl.registerLazySingleton<SettingsLocalDataSource>(
       () => SettingsLocalDataSourceImpl(sl<SharedPreferences>()),
@@ -63,6 +77,9 @@ abstract final class ServiceLocator {
     );
     sl.registerLazySingleton<TaskRepository>(
       () => TaskRepositoryImpl(sl<TaskLocalDataSource>()),
+    );
+    sl.registerLazySingleton<FolderRepository>(
+      () => FolderRepositoryImpl(sl<FolderLocalDataSource>()),
     );
     sl.registerLazySingleton<SettingsRepository>(
       () => SettingsRepositoryImpl(sl<SettingsLocalDataSource>()),
@@ -83,6 +100,11 @@ abstract final class ServiceLocator {
     sl.registerLazySingleton(() => DeleteTaskUseCase(sl<TaskRepository>()));
     sl.registerLazySingleton(() => ToggleTaskDoneUseCase(sl<TaskRepository>()));
 
+    // 4. Use Cases - Folders
+    sl.registerLazySingleton(() => GetFoldersUseCase(sl<FolderRepository>()));
+    sl.registerLazySingleton(() => SaveFolderUseCase(sl<FolderRepository>()));
+    sl.registerLazySingleton(() => DeleteFolderUseCase(sl<FolderRepository>()));
+
     // 5. Providers / State Notifiers
     sl.registerFactory(
       () => NotesProvider(
@@ -102,6 +124,13 @@ abstract final class ServiceLocator {
         sl<ToggleTaskDoneUseCase>(),
       ),
     );
+
+    final foldersProvider = FoldersProvider(
+      sl<GetFoldersUseCase>(),
+      sl<SaveFolderUseCase>(),
+      sl<DeleteFolderUseCase>(),
+    );
+    sl.registerSingleton<FoldersProvider>(foldersProvider);
 
     sl.registerFactory(
       () => NoteEditorProvider(

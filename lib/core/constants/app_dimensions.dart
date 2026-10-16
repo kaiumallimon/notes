@@ -33,6 +33,8 @@ abstract final class AppDimensions {
   // Note Cards
   static const double cardMinHeight = 80.0;
   static const double cardMaxCompactHeight = 120.0;
+  static const double cardMaxHeight = 280.0;
+  static const double sliverAppBarExpandedHeight = 120.0;
 
   // Dialogs & Sheets
   static const double dialogMaxWidth = 560.0;

@@ -22,66 +22,106 @@ class NoteStaggeredGrid extends StatelessWidget {
     required this.onPinTap,
   });
 
-  @override
-  Widget build(BuildContext context) {
+  static List<Widget> buildSlivers({
+    required BuildContext context,
+    required List<NoteEntity> pinnedNotes,
+    required List<NoteEntity> otherNotes,
+    required bool isGridView,
+    required ValueChanged<NoteEntity> onNoteTap,
+    required ValueChanged<String> onPinTap,
+  }) {
     final theme = Theme.of(context);
     final columns = AppBreakpoints.getNoteGridColumns(context, isGridView: isGridView);
 
     final hasPinned = pinnedNotes.isNotEmpty;
     final hasOthers = otherNotes.isNotEmpty;
+    final slivers = <Widget>[];
 
-    return CustomScrollView(
-      physics: const SmoothMaterialScrollPhysics(),
-      slivers: [
-        if (hasPinned) ...[
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.only(
-                left: AppSpacing.space4,
-                right: AppSpacing.space4,
-                top: AppSpacing.space3,
-                bottom: AppSpacing.space2,
-              ),
-              child: Text(
-                AppStrings.sectionPinned,
-                style: theme.textTheme.labelMedium?.copyWith(
-                  color: theme.colorScheme.primary,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 0.8,
+    if (hasPinned) {
+      slivers.add(
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.only(
+              left: AppSpacing.space4,
+              right: AppSpacing.space4,
+              top: AppSpacing.space3,
+              bottom: AppSpacing.space2,
+            ),
+            child: Row(
+              children: [
+                Text(
+                  AppStrings.sectionPinned,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: theme.colorScheme.primary,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.8,
+                  ),
                 ),
-              ),
+                AppSpacing.gapW8,
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.primaryContainer,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    '${pinnedNotes.length}',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: theme.colorScheme.onPrimaryContainer,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
-          _buildSliverContent(pinnedNotes, columns),
-        ],
-        if (hasPinned && hasOthers)
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.only(
-                left: AppSpacing.space4,
-                right: AppSpacing.space4,
-                top: AppSpacing.space5,
-                bottom: AppSpacing.space2,
-              ),
-              child: Text(
-                AppStrings.sectionOthers,
-                style: theme.textTheme.labelMedium?.copyWith(
-                  color: theme.colorScheme.outline,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 0.8,
-                ),
-              ),
-            ),
-          ),
-        if (hasOthers) _buildSliverContent(otherNotes, columns),
-        const SliverToBoxAdapter(
-          child: AppSpacing.gapH48,
         ),
-      ],
+      );
+      slivers.add(_buildDynamicContent(pinnedNotes, columns, onNoteTap, onPinTap));
+    }
+
+    if (hasPinned && hasOthers) {
+      slivers.add(
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.only(
+              left: AppSpacing.space4,
+              right: AppSpacing.space4,
+              top: AppSpacing.space5,
+              bottom: AppSpacing.space2,
+            ),
+            child: Text(
+              AppStrings.sectionOthers,
+              style: theme.textTheme.labelMedium?.copyWith(
+                color: theme.colorScheme.outline,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 0.8,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    if (hasOthers) {
+      slivers.add(_buildDynamicContent(otherNotes, columns, onNoteTap, onPinTap));
+    }
+
+    slivers.add(
+      const SliverToBoxAdapter(
+        child: AppSpacing.gapH48,
+      ),
     );
+
+    return slivers;
   }
 
-  Widget _buildSliverContent(List<NoteEntity> notes, int columns) {
+  static Widget _buildDynamicContent(
+    List<NoteEntity> notes,
+    int columns,
+    ValueChanged<NoteEntity> onNoteTap,
+    ValueChanged<String> onPinTap,
+  ) {
     if (columns == 1) {
       return SliverPadding(
         padding: AppSpacing.paddingScreenHorizontal,
@@ -100,26 +140,69 @@ class NoteStaggeredGrid extends StatelessWidget {
       );
     }
 
+    // 2-column dynamic height masonry layout
+    final leftNotes = <NoteEntity>[];
+    final rightNotes = <NoteEntity>[];
+    for (int i = 0; i < notes.length; i++) {
+      if (i % 2 == 0) {
+        leftNotes.add(notes[i]);
+      } else {
+        rightNotes.add(notes[i]);
+      }
+    }
+
     return SliverPadding(
       padding: AppSpacing.paddingScreenHorizontal,
-      sliver: SliverGrid(
-        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: columns,
-          mainAxisSpacing: AppSpacing.space3,
-          crossAxisSpacing: AppSpacing.space3,
-          childAspectRatio: 0.85,
+      sliver: SliverToBoxAdapter(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Column(
+                children: [
+                  for (final note in leftNotes) ...[
+                    NoteCard(
+                      note: note,
+                      onTap: () => onNoteTap(note),
+                      onPinTap: () => onPinTap(note.id),
+                    ),
+                    AppSpacing.gapH12,
+                  ],
+                ],
+              ),
+            ),
+            AppSpacing.gapW12,
+            Expanded(
+              child: Column(
+                children: [
+                  for (final note in rightNotes) ...[
+                    NoteCard(
+                      note: note,
+                      onTap: () => onNoteTap(note),
+                      onPinTap: () => onPinTap(note.id),
+                    ),
+                    AppSpacing.gapH12,
+                  ],
+                ],
+              ),
+            ),
+          ],
         ),
-        delegate: SliverChildBuilderDelegate(
-          (context, index) {
-            final note = notes[index];
-            return NoteCard(
-              note: note,
-              onTap: () => onNoteTap(note),
-              onPinTap: () => onPinTap(note.id),
-            );
-          },
-          childCount: notes.length,
-        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomScrollView(
+      physics: const SmoothMaterialScrollPhysics(),
+      slivers: buildSlivers(
+        context: context,
+        pinnedNotes: pinnedNotes,
+        otherNotes: otherNotes,
+        isGridView: isGridView,
+        onNoteTap: onNoteTap,
+        onPinTap: onPinTap,
       ),
     );
   }
