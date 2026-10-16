@@ -148,5 +148,50 @@ void main() {
 
       expect(selectedVal, 2);
     });
+
+    testWidgets('animates sliding indicator smoothly when selection changes', (tester) async {
+      int selectedVal = 1;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: StatefulBuilder(
+              builder: (context, setState) {
+                return AppSegmentedButton<int>(
+                  segments: const [
+                    ButtonSegment(value: 1, label: Text('First')),
+                    ButtonSegment(value: 2, label: Text('Second')),
+                    ButtonSegment(value: 3, label: Text('Third')),
+                  ],
+                  selected: {selectedVal},
+                  onSelectionChanged: (newSet) {
+                    setState(() {
+                      selectedVal = newSet.first;
+                    });
+                  },
+                );
+              },
+            ),
+          ),
+        ),
+      );
+
+      // Initially indicator is at First (left = 0.0)
+      AnimatedPositioned positioned = tester.widget(find.byType(AnimatedPositioned));
+      expect(positioned.left, equals(0.0));
+
+      // Tap Third segment
+      await tester.tap(find.text('Third'));
+      await tester.pump(); // Start animation
+
+      // Pump halfway through the animation (150ms)
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(selectedVal, 3);
+
+      // Settle animation
+      await tester.pumpAndSettle();
+      positioned = tester.widget(find.byType(AnimatedPositioned));
+      expect(positioned.left, greaterThan(0.0));
+    });
   });
 }
