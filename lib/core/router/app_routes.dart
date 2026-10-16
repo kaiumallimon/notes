@@ -15,6 +15,9 @@ abstract final class AppRoutes {
   static const String archive = '/archive';
   static const String archiveName = 'archive';
 
+  static const String archivedTasks = '/tasks/archived';
+  static const String archivedTasksName = 'archivedTasks';
+
   static const String settings = '/settings';
   static const String settingsName = 'settings';
 

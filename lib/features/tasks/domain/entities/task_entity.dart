@@ -60,6 +60,7 @@ class TaskEntity {
   final String title;
   final String description;
   final bool isDone;
+  final bool isArchived;
   final DateTime createdAt;
   final DateTime? completedAt;
   final DateTime? dueDate;
@@ -70,6 +71,7 @@ class TaskEntity {
     required this.title,
     this.description = '',
     this.isDone = false,
+    this.isArchived = false,
     required this.createdAt,
     this.completedAt,
     this.dueDate,
@@ -88,6 +90,7 @@ class TaskEntity {
     String? title,
     String? description,
     bool? isDone,
+    bool? isArchived,
     DateTime? createdAt,
     DateTime? completedAt,
     DateTime? dueDate,
@@ -98,6 +101,7 @@ class TaskEntity {
       title: title ?? this.title,
       description: description ?? this.description,
       isDone: isDone ?? this.isDone,
+      isArchived: isArchived ?? this.isArchived,
       createdAt: createdAt ?? this.createdAt,
       completedAt: completedAt ?? this.completedAt,
       dueDate: dueDate ?? this.dueDate,
@@ -113,6 +117,7 @@ class TaskEntity {
         other.title == title &&
         other.description == description &&
         other.isDone == isDone &&
+        other.isArchived == isArchived &&
         other.createdAt == createdAt &&
         other.completedAt == completedAt &&
         other.dueDate == dueDate &&
@@ -126,6 +131,7 @@ class TaskEntity {
       title,
       description,
       isDone,
+      isArchived,
       createdAt,
       completedAt,
       dueDate,
@@ -135,6 +141,6 @@ class TaskEntity {
 
   @override
   String toString() {
-    return 'TaskEntity(id: $id, title: $title, isDone: $isDone, createdAt: $createdAt, subtasks: ${subtasks.length})';
+    return 'TaskEntity(id: $id, title: $title, isDone: $isDone, isArchived: $isArchived, createdAt: $createdAt, subtasks: ${subtasks.length})';
   }
 }

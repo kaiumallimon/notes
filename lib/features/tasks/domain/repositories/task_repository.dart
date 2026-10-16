@@ -6,5 +6,6 @@ abstract class TaskRepository {
   Future<void> saveTask(TaskEntity task);
   Future<void> deleteTask(String id);
   Future<void> toggleTaskDone(String id);
+  Future<void> toggleArchiveTask(String id);
   Future<void> clearAll();
 }

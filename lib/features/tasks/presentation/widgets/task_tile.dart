@@ -16,6 +16,7 @@ class TaskTile extends StatelessWidget {
   final VoidCallback onToggleDone;
   final VoidCallback? onTap;
   final VoidCallback onDelete;
+  final VoidCallback? onToggleArchive;
 
   const TaskTile({
     super.key,
@@ -23,6 +24,7 @@ class TaskTile extends StatelessWidget {
     required this.onToggleDone,
     this.onTap,
     required this.onDelete,
+    this.onToggleArchive,
   });
 
   @override
@@ -170,6 +172,24 @@ class TaskTile extends StatelessWidget {
                       ),
                     ),
                   ],
+
+                  // Archive / Restore Action Button
+                  if (onToggleArchive != null)
+                    IconButton(
+                      icon: Icon(
+                        task.isArchived ? Icons.unarchive_outlined : Icons.archive_outlined,
+                        size: AppDimensions.iconSmall,
+                        color: colorScheme.outline.withValues(alpha: 0.7),
+                      ),
+                      tooltip: task.isArchived ? AppStrings.actionRestore : AppStrings.actionArchive,
+                      onPressed: () {
+                        AppHaptics.lightImpact();
+                        onToggleArchive!();
+                      },
+                      visualDensity: VisualDensity.compact,
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                    ),
 
                   // Delete Action Button
                   IconButton(

@@ -10,7 +10,14 @@ import '../utils/app_haptics.dart';
 /// Reusable Material 3 More Options (three-dot) menu for app bars.
 /// Houses Archive and Settings destinations.
 class AppMoreMenu extends StatelessWidget {
-  const AppMoreMenu({super.key});
+  final String archiveRoute;
+  final String archiveLabel;
+
+  const AppMoreMenu({
+    super.key,
+    this.archiveRoute = AppRoutes.archive,
+    this.archiveLabel = AppStrings.titleArchive,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -34,7 +41,7 @@ class AppMoreMenu extends StatelessWidget {
         AppHaptics.selectionClick();
         switch (value) {
           case 'archive':
-            context.push(AppRoutes.archive);
+            context.push(archiveRoute);
             break;
           case 'settings':
             context.push(AppRoutes.settings);
@@ -53,7 +60,7 @@ class AppMoreMenu extends StatelessWidget {
               ),
               AppSpacing.gapW12,
               Text(
-                AppStrings.titleArchive,
+                archiveLabel,
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: colorScheme.onSurface,
                 ),

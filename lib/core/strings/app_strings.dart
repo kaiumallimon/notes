@@ -17,6 +17,7 @@ abstract final class AppStrings {
   static const String titleTasks = 'Tasks';
   static const String titleFolders = 'Folders';
   static const String titleArchive = 'Archived Notes';
+  static const String titleArchivedTasks = 'Archived Tasks';
   static const String titleSearch = 'Search Notes';
   static const String titleSettings = 'Settings';
   static const String titleEditNote = 'Edit Note';
@@ -81,6 +82,8 @@ abstract final class AppStrings {
   static const String emptyFoldersSubtitle = 'Create folders to group and categorize your notes.';
   static const String emptyArchiveTitle = 'Archive is empty';
   static const String emptyArchiveSubtitle = 'Notes you archive will appear safely here.';
+  static const String emptyArchivedTasksTitle = 'No archived tasks';
+  static const String emptyArchivedTasksSubtitle = 'Tasks you archive will appear safely here.';
   static const String emptySearchTitle = 'No matching notes';
   static const String emptySearchSubtitle = 'Try searching with different keywords or tags.';
 
@@ -129,6 +132,8 @@ abstract final class AppStrings {
   static const String snackbarNotePinned = 'Note pinned to top';
   static const String snackbarNoteUnpinned = 'Note unpinned';
   static const String snackbarTaskDeleted = 'Task deleted';
+  static const String snackbarTaskArchived = 'Task moved to archive';
+  static const String snackbarTaskRestored = 'Task restored from archive';
   static const String snackbarTaskCompleted = 'Task marked as completed';
   static const String snackbarFolderCreated = 'Folder created';
   static const String snackbarFolderUpdated = 'Folder updated';

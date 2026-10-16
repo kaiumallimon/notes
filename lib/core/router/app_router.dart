@@ -11,6 +11,7 @@ import '../../features/notes/presentation/screens/notes_home_screen.dart';
 import '../../features/notes/presentation/screens/search_screen.dart';
 import '../../features/settings/presentation/screens/settings_screen.dart';
 import '../../features/shell/presentation/screens/app_navigation_shell.dart';
+import '../../features/tasks/presentation/screens/archived_tasks_screen.dart';
 import '../../features/tasks/presentation/screens/tasks_screen.dart';
 import 'app_routes.dart';
 
@@ -113,6 +114,25 @@ abstract final class AppRouter {
         pageBuilder: (context, state) => CustomTransitionPage(
           key: state.pageKey,
           child: const ArchiveScreen(),
+          transitionDuration: AppMotion.standardTransition,
+          reverseTransitionDuration: AppMotion.shortTransition,
+          transitionsBuilder: (context, animation, secondaryAnimation, child) {
+            return SharedAxisTransition(
+              animation: animation,
+              secondaryAnimation: secondaryAnimation,
+              transitionType: SharedAxisTransitionType.horizontal,
+              child: child,
+            );
+          },
+        ),
+      ),
+      GoRoute(
+        parentNavigatorKey: rootNavigatorKey,
+        path: AppRoutes.archivedTasks,
+        name: AppRoutes.archivedTasksName,
+        pageBuilder: (context, state) => CustomTransitionPage(
+          key: state.pageKey,
+          child: const ArchivedTasksScreen(),
           transitionDuration: AppMotion.standardTransition,
           reverseTransitionDuration: AppMotion.shortTransition,
           transitionsBuilder: (context, animation, secondaryAnimation, child) {

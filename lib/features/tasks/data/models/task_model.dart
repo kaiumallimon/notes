@@ -7,6 +7,7 @@ class TaskModel {
   final String title;
   final String description;
   final bool isDone;
+  final bool isArchived;
   final int createdAtMillis;
   final int? completedAtMillis;
   final int? dueDateMillis;
@@ -17,6 +18,7 @@ class TaskModel {
     required this.title,
     this.description = '',
     this.isDone = false,
+    this.isArchived = false,
     required this.createdAtMillis,
     this.completedAtMillis,
     this.dueDateMillis,
@@ -30,6 +32,7 @@ class TaskModel {
       title: title,
       description: description,
       isDone: isDone,
+      isArchived: isArchived,
       createdAt: DateTime.fromMillisecondsSinceEpoch(createdAtMillis),
       completedAt: completedAtMillis != null
           ? DateTime.fromMillisecondsSinceEpoch(completedAtMillis!)
@@ -48,6 +51,7 @@ class TaskModel {
       title: entity.title,
       description: entity.description,
       isDone: entity.isDone,
+      isArchived: entity.isArchived,
       createdAtMillis: entity.createdAt.millisecondsSinceEpoch,
       completedAtMillis: entity.completedAt?.millisecondsSinceEpoch,
       dueDateMillis: entity.dueDate?.millisecondsSinceEpoch,
@@ -61,6 +65,7 @@ class TaskModel {
       'title': title,
       'description': description,
       'isDone': isDone,
+      'isArchived': isArchived,
       'createdAtMillis': createdAtMillis,
       'completedAtMillis': completedAtMillis,
       'dueDateMillis': dueDateMillis,
@@ -84,6 +89,7 @@ class TaskModel {
       title: map['title'] as String? ?? '',
       description: map['description'] as String? ?? '',
       isDone: map['isDone'] as bool? ?? false,
+      isArchived: map['isArchived'] as bool? ?? false,
       createdAtMillis: map['createdAtMillis'] as int? ?? DateTime.now().millisecondsSinceEpoch,
       completedAtMillis: map['completedAtMillis'] as int?,
       dueDateMillis: map['dueDateMillis'] as int?,
@@ -123,13 +129,14 @@ class TaskModelAdapter extends TypeAdapter<TaskModel> {
       completedAtMillis: fields[5] as int?,
       dueDateMillis: fields[6] as int?,
       subtasks: parsedSubtasks,
+      isArchived: fields[8] as bool? ?? false,
     );
   }
 
   @override
   void write(BinaryWriter writer, TaskModel obj) {
     writer
-      ..writeByte(8)
+      ..writeByte(9)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -145,6 +152,8 @@ class TaskModelAdapter extends TypeAdapter<TaskModel> {
       ..writeByte(6)
       ..write(obj.dueDateMillis)
       ..writeByte(7)
-      ..write(obj.subtasks);
+      ..write(obj.subtasks)
+      ..writeByte(8)
+      ..write(obj.isArchived);
   }
 }

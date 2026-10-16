@@ -42,9 +42,30 @@ class TaskRepositoryImpl implements TaskRepository {
         title: model.title,
         description: model.description,
         isDone: newDone,
+        isArchived: model.isArchived,
         createdAtMillis: model.createdAtMillis,
         completedAtMillis: newDone ? now.millisecondsSinceEpoch : null,
         dueDateMillis: model.dueDateMillis,
+        subtasks: model.subtasks,
+      );
+      await _dataSource.saveTask(updated);
+    }
+  }
+
+  @override
+  Future<void> toggleArchiveTask(String id) async {
+    final model = await _dataSource.getTaskById(id);
+    if (model != null) {
+      final updated = TaskModel(
+        id: model.id,
+        title: model.title,
+        description: model.description,
+        isDone: model.isDone,
+        isArchived: !model.isArchived,
+        createdAtMillis: model.createdAtMillis,
+        completedAtMillis: model.completedAtMillis,
+        dueDateMillis: model.dueDateMillis,
+        subtasks: model.subtasks,
       );
       await _dataSource.saveTask(updated);
     }

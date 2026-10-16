@@ -46,6 +46,9 @@ import 'package:notes/features/tasks/domain/usecases/get_tasks_usecase.dart';
 import 'package:notes/features/tasks/domain/usecases/save_task_usecase.dart';
 import 'package:notes/features/tasks/domain/usecases/toggle_task_done_usecase.dart';
 import 'package:notes/features/tasks/presentation/providers/tasks_provider.dart';
+import 'package:notes/features/tasks/domain/usecases/toggle_archive_task_usecase.dart';
+import 'package:notes/features/tasks/presentation/screens/archived_tasks_screen.dart';
+import 'package:notes/features/tasks/presentation/screens/tasks_screen.dart';
 import 'package:notes/features/tasks/presentation/widgets/add_task_bottom_sheet.dart';
 import 'package:notes/features/tasks/presentation/widgets/task_tile.dart';
 
@@ -1001,6 +1004,174 @@ void main() {
     });
   });
 
+  group('Tasks Screen Hierarchy and Archived Tasks Tests', () {
+    test('TaskEntity and TaskModel handle isArchived cleanly', () {
+      final task = TaskEntity(
+        id: 't1',
+        title: 'Archived task item',
+        isDone: false,
+        isArchived: true,
+        createdAt: DateTime(2026, 1, 1),
+      );
+      expect(task.isArchived, isTrue);
+
+      final model = TaskModel.fromEntity(task);
+      expect(model.isArchived, isTrue);
+
+      final map = model.toMap();
+      expect(map['isArchived'], isTrue);
+
+      final fromMapModel = TaskModel.fromMap(map);
+      expect(fromMapModel.isArchived, isTrue);
+
+      final restoredEntity = fromMapModel.toEntity();
+      expect(restoredEntity, equals(task));
+    });
+
+    test('TasksProvider filters out archived tasks and toggles archive status', () async {
+      final activeUpcoming = TaskEntity(
+        id: '1',
+        title: 'Upcoming task',
+        isDone: false,
+        isArchived: false,
+        createdAt: DateTime(2026, 1, 1),
+      );
+      final activeDone = TaskEntity(
+        id: '2',
+        title: 'Done task',
+        isDone: true,
+        isArchived: false,
+        createdAt: DateTime(2026, 1, 2),
+      );
+      final archivedTask = TaskEntity(
+        id: '3',
+        title: 'Archived task',
+        isDone: false,
+        isArchived: true,
+        createdAt: DateTime(2026, 1, 3),
+      );
+
+      final fakeRepo = _FakeTaskRepository([activeUpcoming, activeDone, archivedTask]);
+      final provider = TasksProvider(
+        GetTasksUseCase(fakeRepo),
+        SaveTaskUseCase(fakeRepo),
+        DeleteTaskUseCase(fakeRepo),
+        ToggleTaskDoneUseCase(fakeRepo),
+        ToggleArchiveTaskUseCase(fakeRepo),
+      );
+      await provider.loadTasks();
+
+      expect(provider.upcomingTasks.length, 1);
+      expect(provider.upcomingTasks.first.id, '1');
+      expect(provider.doneTasks.length, 1);
+      expect(provider.doneTasks.first.id, '2');
+      expect(provider.archivedTasks.length, 1);
+      expect(provider.archivedTasks.first.id, '3');
+
+      // Archive the upcoming task
+      await provider.toggleArchiveTask('1');
+      expect(provider.upcomingTasks.isEmpty, isTrue);
+      expect(provider.archivedTasks.length, 2);
+
+      // Unarchive task 3
+      await provider.toggleArchiveTask('3');
+      expect(provider.upcomingTasks.length, 1);
+      expect(provider.upcomingTasks.first.id, '3');
+      expect(provider.archivedTasks.length, 1);
+      expect(provider.archivedTasks.first.id, '1');
+    });
+
+    testWidgets('TasksScreen renders CustomScrollView, SliverAppBar, and 3-dot menu with Archived Tasks', (tester) async {
+      final task = TaskEntity(
+        id: '1',
+        title: 'Test task',
+        isDone: false,
+        createdAt: DateTime(2026, 1, 1),
+      );
+      final fakeRepo = _FakeTaskRepository([task]);
+      final provider = TasksProvider(
+        GetTasksUseCase(fakeRepo),
+        SaveTaskUseCase(fakeRepo),
+        DeleteTaskUseCase(fakeRepo),
+        ToggleTaskDoneUseCase(fakeRepo),
+        ToggleArchiveTaskUseCase(fakeRepo),
+      );
+      await provider.loadTasks();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light(),
+          home: ChangeNotifierProvider<TasksProvider>.value(
+            value: provider,
+            child: const TasksScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // CustomScrollView and collapsible SliverAppBar
+      expect(find.byType(CustomScrollView), findsOneWidget);
+      expect(find.byType(SliverAppBar), findsOneWidget);
+      expect(find.text(AppStrings.titleTasks), findsOneWidget);
+
+      // AppMoreMenu
+      final moreMenu = find.byType(AppMoreMenu);
+      expect(moreMenu, findsOneWidget);
+
+      // Open 3-dot menu
+      await tester.tap(moreMenu);
+      await tester.pumpAndSettle();
+
+      // Verify "Archived Tasks" is shown instead of "Archived Notes"
+      expect(find.text(AppStrings.titleArchivedTasks), findsOneWidget);
+      expect(find.text(AppStrings.titleArchive), findsNothing);
+      expect(find.text(AppStrings.titleSettings), findsOneWidget);
+    });
+
+    testWidgets('ArchivedTasksScreen displays empty state when empty and renders tasks when present', (tester) async {
+      final archivedTask = TaskEntity(
+        id: 'arch_1',
+        title: 'Old completed archived task',
+        isDone: true,
+        isArchived: true,
+        createdAt: DateTime(2026, 1, 1),
+      );
+      final fakeRepo = _FakeTaskRepository([archivedTask]);
+      final provider = TasksProvider(
+        GetTasksUseCase(fakeRepo),
+        SaveTaskUseCase(fakeRepo),
+        DeleteTaskUseCase(fakeRepo),
+        ToggleTaskDoneUseCase(fakeRepo),
+        ToggleArchiveTaskUseCase(fakeRepo),
+      );
+      await provider.loadTasks();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light(),
+          home: ChangeNotifierProvider<TasksProvider>.value(
+            value: provider,
+            child: const ArchivedTasksScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Renders title and archived task
+      expect(find.text(AppStrings.titleArchivedTasks), findsOneWidget);
+      expect(find.text('Old completed archived task'), findsOneWidget);
+      expect(find.byIcon(Icons.unarchive_outlined), findsOneWidget);
+
+      // Tap unarchive button
+      await tester.tap(find.byIcon(Icons.unarchive_outlined));
+      await tester.pumpAndSettle();
+
+      // Empty state is now displayed
+      expect(find.text(AppStrings.emptyArchivedTasksTitle), findsOneWidget);
+      expect(find.text(AppStrings.snackbarTaskRestored), findsOneWidget);
+    });
+  });
+
   group('M3 Circular FAB and Theme Custom Seed Tests', () {
     test('AppTheme enforces CircleBorder for FAB and custom primary seed', () {
       final theme = AppTheme.light(primaryColor: Colors.deepPurple);
@@ -1050,6 +1221,17 @@ class _FakeTaskRepository implements TaskRepository {
       _tasks[idx] = task.copyWith(
         isDone: !task.isDone,
         completedAt: !task.isDone ? DateTime.now() : null,
+      );
+    }
+  }
+
+  @override
+  Future<void> toggleArchiveTask(String id) async {
+    final idx = _tasks.indexWhere((t) => t.id == id);
+    if (idx >= 0) {
+      final task = _tasks[idx];
+      _tasks[idx] = task.copyWith(
+        isArchived: !task.isArchived,
       );
     }
   }

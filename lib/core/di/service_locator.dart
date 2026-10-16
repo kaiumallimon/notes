@@ -36,6 +36,7 @@ import '../../features/tasks/domain/repositories/task_repository.dart';
 import '../../features/tasks/domain/usecases/delete_task_usecase.dart';
 import '../../features/tasks/domain/usecases/get_tasks_usecase.dart';
 import '../../features/tasks/domain/usecases/save_task_usecase.dart';
+import '../../features/tasks/domain/usecases/toggle_archive_task_usecase.dart';
 import '../../features/tasks/domain/usecases/toggle_task_done_usecase.dart';
 import '../../features/tasks/presentation/providers/tasks_provider.dart';
 
@@ -99,6 +100,7 @@ abstract final class ServiceLocator {
     sl.registerLazySingleton(() => SaveTaskUseCase(sl<TaskRepository>()));
     sl.registerLazySingleton(() => DeleteTaskUseCase(sl<TaskRepository>()));
     sl.registerLazySingleton(() => ToggleTaskDoneUseCase(sl<TaskRepository>()));
+    sl.registerLazySingleton(() => ToggleArchiveTaskUseCase(sl<TaskRepository>()));
 
     // 4. Use Cases - Folders
     sl.registerLazySingleton(() => GetFoldersUseCase(sl<FolderRepository>()));
@@ -122,6 +124,7 @@ abstract final class ServiceLocator {
         sl<SaveTaskUseCase>(),
         sl<DeleteTaskUseCase>(),
         sl<ToggleTaskDoneUseCase>(),
+        sl<ToggleArchiveTaskUseCase>(),
       ),
     );
 
