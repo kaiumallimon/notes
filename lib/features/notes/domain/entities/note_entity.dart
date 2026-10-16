@@ -11,6 +11,7 @@ class NoteEntity {
   final int colorIndex;
   final List<String> tags;
   final String? folderId;
+  final String alignment;
 
   const NoteEntity({
     required this.id,
@@ -23,6 +24,7 @@ class NoteEntity {
     this.colorIndex = 0,
     this.tags = const [],
     this.folderId,
+    this.alignment = 'left',
   });
 
   bool get isEmpty => title.trim().isEmpty && content.trim().isEmpty;
@@ -39,6 +41,7 @@ class NoteEntity {
     int? colorIndex,
     List<String>? tags,
     String? folderId,
+    String? alignment,
   }) {
     return NoteEntity(
       id: id ?? this.id,
@@ -51,6 +54,7 @@ class NoteEntity {
       colorIndex: colorIndex ?? this.colorIndex,
       tags: tags ?? this.tags,
       folderId: folderId ?? this.folderId,
+      alignment: alignment ?? this.alignment,
     );
   }
 
@@ -66,8 +70,9 @@ class NoteEntity {
           isArchived == other.isArchived &&
           colorIndex == other.colorIndex &&
           folderId == other.folderId &&
+          alignment == other.alignment &&
           updatedAt == other.updatedAt;
 
   @override
-  int get hashCode => Object.hash(id, title, content, isPinned, isArchived, colorIndex, folderId, updatedAt);
+  int get hashCode => Object.hash(id, title, content, isPinned, isArchived, colorIndex, folderId, alignment, updatedAt);
 }

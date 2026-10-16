@@ -23,11 +23,69 @@ class RichContentController extends TextEditingController {
   bool _isHistoryOperation = false;
 
   static const TextStyle _hiddenSyntaxStyle = TextStyle(
-    fontSize: 0.001,
+    fontSize: 0.0001,
     color: Colors.transparent,
-    letterSpacing: -1.0,
-    height: 0.001,
+    letterSpacing: 0,
+    height: 0.0001,
   );
+
+  /// Returns the human-readable text with markdown syntax delimiters,
+  /// list prefixes, and heading symbols stripped away.
+  static String getVisibleText(String content) {
+    if (content.isEmpty) return '';
+
+    final lines = content.split('\n');
+    final strippedLines = <String>[];
+
+    for (final line in lines) {
+      String stripped = line;
+
+      // Strip heading & block prefixes
+      if (stripped.startsWith('### ')) {
+        stripped = stripped.substring(4);
+      } else if (stripped.startsWith('## ')) {
+        stripped = stripped.substring(3);
+      } else if (stripped.startsWith('# ')) {
+        stripped = stripped.substring(2);
+      } else if (stripped.startsWith('> ')) {
+        stripped = stripped.substring(2);
+      } else if (stripped.startsWith('- [ ] ') || stripped.startsWith('- [x] ') || stripped.startsWith('- [X] ')) {
+        stripped = stripped.substring(6);
+      } else if (stripped.startsWith('- ') || stripped.startsWith('* ') || stripped.startsWith('• ')) {
+        stripped = stripped.substring(2);
+      } else {
+        final numMatch = RegExp(r'^\d+\.\s').firstMatch(stripped);
+        if (numMatch != null) {
+          stripped = stripped.substring(numMatch.group(0)!.length);
+        }
+      }
+
+      // Strip images: ![alt](url) -> alt
+      stripped = stripped.replaceAllMapped(RegExp(r'!\[(.*?)\]\(.*?\)'), (m) => m.group(1) ?? '');
+      // Strip links: [label](url) -> label
+      stripped = stripped.replaceAllMapped(RegExp(r'\[(.*?)\]\(.*?\)'), (m) => m.group(1) ?? '');
+
+      // Strip inline formatting (multiple passes to handle nested formatting e.g. **<u>text</u>**)
+      for (int i = 0; i < 3; i++) {
+        stripped = stripped
+            .replaceAllMapped(RegExp(r'\*\*(.*?)\*\*'), (m) => m.group(1) ?? '')
+            .replaceAllMapped(RegExp(r'(?<!\*)\*(?!\*)(.*?)(?<!\*)\*(?!\*)'), (m) => m.group(1) ?? '')
+            .replaceAllMapped(RegExp(r'<u>(.*?)</u>', caseSensitive: false), (m) => m.group(1) ?? '')
+            .replaceAllMapped(RegExp(r'~~(.*?)~~'), (m) => m.group(1) ?? '')
+            .replaceAllMapped(RegExp(r'==(.*?)=+'), (m) => m.group(1) ?? '');
+      }
+
+      strippedLines.add(stripped);
+    }
+
+    return strippedLines.join('\n');
+  }
+
+  /// Calculates visible character count, ensuring formatting delimiters
+  /// do not falsely inflate the character count.
+  static int getVisibleCharacterCount(String content) {
+    return getVisibleText(content).length;
+  }
 
   RichContentController({String? text}) : super(text: text) {
     if (text != null && text.isNotEmpty) {

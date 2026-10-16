@@ -36,7 +36,7 @@ abstract final class DateFormatter {
     } else if (difference.inMinutes < 60) {
       final mins = difference.inMinutes;
       return '$mins ${mins == 1 ? 'min' : 'mins'} ago';
-    } else if (difference.inHours < 6 && now.day == dateTime.day && now.month == dateTime.month && now.year == dateTime.year) {
+    } else if (difference.inHours < 6) {
       final hours = difference.inHours;
       return '$hours ${hours == 1 ? 'hour' : 'hours'} ago';
     }

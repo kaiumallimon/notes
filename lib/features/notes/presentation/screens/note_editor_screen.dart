@@ -40,10 +40,25 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   late final FocusNode _contentFocusNode;
   TextAlign _contentAlignment = TextAlign.left;
 
+  static TextAlign _parseTextAlign(String align) {
+    switch (align) {
+      case 'center':
+        return TextAlign.center;
+      case 'right':
+        return TextAlign.right;
+      case 'justify':
+        return TextAlign.justify;
+      case 'left':
+      default:
+        return TextAlign.left;
+    }
+  }
+
   @override
   void initState() {
     super.initState();
     _editorProvider = sl<NoteEditorProvider>()..init(widget.initialNote);
+    _contentAlignment = _parseTextAlign(_editorProvider.alignment);
     _titleController = TextEditingController(text: _editorProvider.title);
     _contentController = RichContentController(text: _editorProvider.content);
     _titleFocusNode = FocusNode();
@@ -546,11 +561,16 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                                         ),
                                       ),
                                       AppSpacing.gapW12,
-                                      Text(
-                                        '${editor.content.length} ${editor.content.length == 1 ? 'character' : 'characters'}',
-                                        style: theme.textTheme.bodySmall?.copyWith(
-                                          color: secondaryTextColor,
-                                        ),
+                                      Builder(
+                                        builder: (context) {
+                                          final count = RichContentController.getVisibleCharacterCount(editor.content);
+                                          return Text(
+                                            '$count ${count == 1 ? 'character' : 'characters'}',
+                                            style: theme.textTheme.bodySmall?.copyWith(
+                                              color: secondaryTextColor,
+                                            ),
+                                          );
+                                        },
                                       ),
                                     ],
                                   ),
@@ -598,6 +618,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                               setState(() {
                                 _contentAlignment = align;
                               });
+                              _editorProvider.setAlignment(align.name);
                             },
                             onInsertLink: () => _showLinkDialog(context),
                             onInsertImage: () => _pickImagesFromGallery(context),

@@ -1902,6 +1902,33 @@ void main() {
         ),
       );
     });
+
+    test('getVisibleCharacterCount strips formatting delimiters and keeps character count constant', () {
+      const plain = 'dolore eu fugiat nulla pariatur. Excepteur sint';
+      expect(RichContentController.getVisibleCharacterCount(plain), plain.length);
+
+      // Bold
+      expect(RichContentController.getVisibleCharacterCount('dolore eu fugiat nulla pariatur. **Excepteur** sint'), plain.length);
+
+      // Underline
+      expect(RichContentController.getVisibleCharacterCount('dolore eu fugiat nulla pariatur. <u>Excepteur</u> sint'), plain.length);
+
+      // Highlight
+      expect(RichContentController.getVisibleCharacterCount('dolore eu fugiat nulla pariatur. ==Excepteur== sint'), plain.length);
+
+      // Italic & Strikethrough
+      expect(RichContentController.getVisibleCharacterCount('dolore eu fugiat nulla pariatur. *Excepteur* ~~sint~~'), plain.length);
+
+      // Headings & Lists
+      expect(RichContentController.getVisibleCharacterCount('# Excepteur'), 9);
+      expect(RichContentController.getVisibleCharacterCount('## Excepteur'), 9);
+      expect(RichContentController.getVisibleCharacterCount('### Excepteur'), 9);
+      expect(RichContentController.getVisibleCharacterCount('- [ ] Excepteur'), 9);
+      expect(RichContentController.getVisibleCharacterCount('- Excepteur'), 9);
+      expect(RichContentController.getVisibleCharacterCount('1. Excepteur'), 9);
+      expect(RichContentController.getVisibleCharacterCount('> Excepteur'), 9);
+      expect(RichContentController.getVisibleCharacterCount('[Excepteur](https://google.com)'), 9);
+    });
   });
 
   group('NoteEditorScreen Rich Content Editor Widget Tests', () {
@@ -2113,6 +2140,115 @@ void main() {
       // Verify images from gallery are inserted
       expect(find.textContaining('![vacation.jpg](/storage/emulated/0/DCIM/vacation.jpg)'), findsOneWidget);
       expect(find.textContaining('![sunset.png](/storage/emulated/0/DCIM/sunset.png)'), findsOneWidget);
+    });
+
+    testWidgets('Header character counter displays visible characters and does not increase upon formatting', (tester) async {
+      if (!sl.isRegistered<NoteEditorProvider>()) {
+        sl.registerFactory(() => NoteEditorProvider(SaveNoteUseCase(_FakeNoteRepository([]))));
+      }
+
+      final foldersProvider = FoldersProvider(
+        GetFoldersUseCase(_FakeFolderRepository([])),
+        SaveFolderUseCase(_FakeFolderRepository([])),
+        DeleteFolderUseCase(_FakeFolderRepository([])),
+      );
+      final notesProvider = NotesProvider(
+        GetNotesUseCase(_FakeNoteRepository([])),
+        SaveNoteUseCase(_FakeNoteRepository([])),
+        DeleteNoteUseCase(_FakeNoteRepository([])),
+        TogglePinUseCase(_FakeNoteRepository([])),
+        ToggleArchiveUseCase(_FakeNoteRepository([])),
+      );
+
+      final initialNote = NoteEntity(
+        id: 'note-count-1',
+        title: 'Count Test',
+        content: 'Excepteur sint',
+        createdAt: DateTime.now(),
+        updatedAt: DateTime.now(),
+      );
+
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<FoldersProvider>.value(value: foldersProvider),
+            ChangeNotifierProvider<NotesProvider>.value(value: notesProvider),
+          ],
+          child: MaterialApp(
+            home: NoteEditorScreen(initialNote: initialNote),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Initial count: 'Excepteur sint' has 14 characters
+      expect(find.text('14 characters'), findsOneWidget);
+
+      // Focus editor body
+      await tester.tap(find.widgetWithText(TextField, 'Excepteur sint'));
+      await tester.pumpAndSettle();
+
+      // Tap Bold in toolbar
+      await tester.tap(find.byIcon(Icons.format_bold_rounded));
+      await tester.pumpAndSettle();
+
+      // Character count MUST still be 14 characters, not 18!
+      expect(find.text('14 characters'), findsOneWidget);
+    });
+
+    testWidgets('RichEditorToolbar includes Justify alignment and updates note alignment', (tester) async {
+      if (!sl.isRegistered<NoteEditorProvider>()) {
+        sl.registerFactory(() => NoteEditorProvider(SaveNoteUseCase(_FakeNoteRepository([]))));
+      }
+
+      final foldersProvider = FoldersProvider(
+        GetFoldersUseCase(_FakeFolderRepository([])),
+        SaveFolderUseCase(_FakeFolderRepository([])),
+        DeleteFolderUseCase(_FakeFolderRepository([])),
+      );
+      final notesProvider = NotesProvider(
+        GetNotesUseCase(_FakeNoteRepository([])),
+        SaveNoteUseCase(_FakeNoteRepository([])),
+        DeleteNoteUseCase(_FakeNoteRepository([])),
+        TogglePinUseCase(_FakeNoteRepository([])),
+        ToggleArchiveUseCase(_FakeNoteRepository([])),
+      );
+
+      final initialNote = NoteEntity(
+        id: 'note-align-1',
+        title: 'Align Test',
+        content: 'Alignment body paragraph text',
+        createdAt: DateTime.now(),
+        updatedAt: DateTime.now(),
+      );
+
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<FoldersProvider>.value(value: foldersProvider),
+            ChangeNotifierProvider<NotesProvider>.value(value: notesProvider),
+          ],
+          child: MaterialApp(
+            home: NoteEditorScreen(initialNote: initialNote),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Focus editor body
+      await tester.tap(find.widgetWithText(TextField, 'Alignment body paragraph text'));
+      await tester.pumpAndSettle();
+
+      // Verify Justify icon is present in toolbar
+      expect(find.byIcon(Icons.format_align_justify_rounded), findsOneWidget);
+
+      // Tap Justify button
+      await tester.tap(find.byIcon(Icons.format_align_justify_rounded));
+      await tester.pumpAndSettle();
+
+      // Verify TextField textAlign is now TextAlign.justify
+      final contentField = tester.widget<TextField>(find.widgetWithText(TextField, 'Alignment body paragraph text'));
+      expect(contentField.textAlign, TextAlign.justify);
     });
   });
 

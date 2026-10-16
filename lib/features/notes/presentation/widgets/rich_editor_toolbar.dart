@@ -194,7 +194,7 @@ class RichEditorToolbar extends StatelessWidget {
               context: context,
               child: const Icon(Icons.format_align_left_rounded),
               tooltip: 'Align Left',
-              isActive: currentAlignment == TextAlign.left,
+              isActive: currentAlignment == TextAlign.left || currentAlignment == TextAlign.start,
               onTap: () => onAlignmentChanged(TextAlign.left),
             ),
             _buildButton(
@@ -210,6 +210,13 @@ class RichEditorToolbar extends StatelessWidget {
               tooltip: 'Align Right',
               isActive: currentAlignment == TextAlign.right,
               onTap: () => onAlignmentChanged(TextAlign.right),
+            ),
+            _buildButton(
+              context: context,
+              child: const Icon(Icons.format_align_justify_rounded),
+              tooltip: 'Justify',
+              isActive: currentAlignment == TextAlign.justify,
+              onTap: () => onAlignmentChanged(TextAlign.justify),
             ),
 
             _buildDivider(colorScheme),

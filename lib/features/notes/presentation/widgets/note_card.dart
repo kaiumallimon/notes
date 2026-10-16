@@ -10,6 +10,7 @@ import '../../../../core/utils/app_haptics.dart';
 import '../../../../core/utils/date_formatter.dart';
 import '../../../folders/presentation/providers/folders_provider.dart';
 import '../../domain/entities/note_entity.dart';
+import 'rich_content_controller.dart';
 
 class NoteCard extends StatelessWidget {
   final NoteEntity note;
@@ -24,6 +25,20 @@ class NoteCard extends StatelessWidget {
     this.onLongPress,
     this.onPinTap,
   });
+
+  static TextAlign _parseTextAlign(String align) {
+    switch (align) {
+      case 'center':
+        return TextAlign.center;
+      case 'right':
+        return TextAlign.right;
+      case 'justify':
+        return TextAlign.justify;
+      case 'left':
+      default:
+        return TextAlign.left;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -46,11 +61,13 @@ class NoteCard extends StatelessWidget {
     final String displayTitle;
     final String displayContent;
 
+    final visibleContent = RichContentController.getVisibleText(note.content);
+
     if (note.title.trim().isNotEmpty) {
       displayTitle = note.title.trim();
-      displayContent = note.content.trim().isNotEmpty ? note.content.trim() : 'No Text';
+      displayContent = visibleContent.trim().isNotEmpty ? visibleContent.trim() : 'No Text';
     } else {
-      final rawLines = note.content.split('\n');
+      final rawLines = visibleContent.split('\n');
       final lines = rawLines.map((l) => l.trim()).where((l) => l.isNotEmpty).toList();
 
       if (lines.isEmpty) {
@@ -166,6 +183,7 @@ class NoteCard extends StatelessWidget {
                       Flexible(
                         child: Text(
                           displayContent,
+                          textAlign: _parseTextAlign(note.alignment),
                           style: theme.textTheme.bodyMedium?.copyWith(
                             color: displayContent == 'No Text'
                                 ? secondaryTextColor.withValues(alpha: 0.7)

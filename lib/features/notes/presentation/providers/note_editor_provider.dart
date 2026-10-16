@@ -14,6 +14,7 @@ class NoteEditorProvider extends ChangeNotifier {
   late bool _isArchived;
   late List<String> _tags;
   String? _folderId;
+  late String _alignment;
   late DateTime _createdAt;
   late DateTime _updatedAt;
   bool _isNew = true;
@@ -29,6 +30,7 @@ class NoteEditorProvider extends ChangeNotifier {
   bool get isArchived => _isArchived;
   List<String> get tags => List.unmodifiable(_tags);
   String? get folderId => _folderId;
+  String get alignment => _alignment;
   DateTime get createdAt => _createdAt;
   DateTime get updatedAt => _updatedAt;
   bool get isNew => _isNew;
@@ -45,6 +47,7 @@ class NoteEditorProvider extends ChangeNotifier {
       _isArchived = initialNote.isArchived;
       _tags = List.from(initialNote.tags);
       _folderId = initialNote.folderId;
+      _alignment = initialNote.alignment;
       _createdAt = initialNote.createdAt;
       _updatedAt = initialNote.updatedAt;
       _isNew = false;
@@ -57,6 +60,7 @@ class NoteEditorProvider extends ChangeNotifier {
       _isArchived = false;
       _tags = [];
       _folderId = null;
+      _alignment = 'left';
       _createdAt = DateTime.now();
       _updatedAt = DateTime.now();
       _isNew = true;
@@ -127,6 +131,14 @@ class NoteEditorProvider extends ChangeNotifier {
     }
   }
 
+  void setAlignment(String value) {
+    if (_alignment != value) {
+      _alignment = value;
+      _hasModified = true;
+      notifyListeners();
+    }
+  }
+
   NoteEntity toEntity() {
     return NoteEntity(
       id: _id,
@@ -139,6 +151,7 @@ class NoteEditorProvider extends ChangeNotifier {
       colorIndex: _colorIndex,
       tags: _tags,
       folderId: _folderId,
+      alignment: _alignment,
     );
   }
 
