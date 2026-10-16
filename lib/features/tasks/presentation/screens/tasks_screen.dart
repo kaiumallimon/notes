@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/strings/app_strings.dart';
 import '../../../../core/theme/motion_physics.dart';
+import '../../../../core/utils/app_haptics.dart';
 import '../../../../core/widgets/app_more_menu.dart';
 import '../../../notes/presentation/widgets/confirmation_dialog.dart';
 import '../../../notes/presentation/widgets/empty_notes_view.dart';
@@ -64,12 +64,15 @@ class TasksScreen extends StatelessWidget {
           ? const Center(child: CircularProgressIndicator())
           : !hasTasks
               ? EmptyNotesView(
-                  icon: LucideIcons.checkSquare,
+                  icon: Icons.checklist_rounded,
                   title: AppStrings.emptyTasksTitle,
                   subtitle: AppStrings.emptyTasksSubtitle,
                   action: FilledButton.icon(
-                    onPressed: () => AddTaskBottomSheet.show(context),
-                    icon: const Icon(LucideIcons.plus, size: AppDimensions.iconSmall),
+                    onPressed: () {
+                      AppHaptics.lightImpact();
+                      AddTaskBottomSheet.show(context);
+                    },
+                    icon: const Icon(Icons.add_rounded, size: AppDimensions.iconSmall),
                     label: const Text(AppStrings.actionAddTask),
                   ),
                 )

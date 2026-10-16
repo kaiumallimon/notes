@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_radius.dart';
 import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/strings/app_strings.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/utils/app_haptics.dart';
 import '../../domain/entities/folder_entity.dart';
 
 class FolderTile extends StatelessWidget {
@@ -52,7 +52,10 @@ class FolderTile extends StatelessWidget {
         ),
       ),
       child: InkWell(
-        onTap: onTap,
+        onTap: () {
+          AppHaptics.selectionClick();
+          onTap();
+        },
         borderRadius: AppRadius.radiusCard,
         child: Padding(
           padding: const EdgeInsets.symmetric(
@@ -69,7 +72,7 @@ class FolderTile extends StatelessWidget {
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
-                  isAll ? LucideIcons.layers : LucideIcons.folder,
+                  isAll ? Icons.folder_copy_outlined : Icons.folder_outlined,
                   size: AppDimensions.iconStandard,
                   color: color,
                 ),
@@ -100,27 +103,33 @@ class FolderTile extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.only(right: AppSpacing.space2),
                   child: Icon(
-                    LucideIcons.check,
+                    Icons.check_rounded,
                     size: AppDimensions.iconSmall,
                     color: colorScheme.primary,
                   ),
                 ),
               if (!isAll && onEdit != null)
                 IconButton(
-                  icon: const Icon(LucideIcons.pencil, size: AppDimensions.iconSmall),
+                  icon: const Icon(Icons.edit_outlined, size: AppDimensions.iconSmall),
                   tooltip: AppStrings.actionEditFolder,
-                  onPressed: onEdit,
+                  onPressed: () {
+                    AppHaptics.lightImpact();
+                    onEdit?.call();
+                  },
                   visualDensity: VisualDensity.compact,
                 ),
               if (!isAll && onDelete != null)
                 IconButton(
                   icon: Icon(
-                    LucideIcons.trash2,
+                    Icons.delete_outline_rounded,
                     size: AppDimensions.iconSmall,
                     color: colorScheme.error,
                   ),
                   tooltip: AppStrings.tooltipDelete,
-                  onPressed: onDelete,
+                  onPressed: () {
+                    AppHaptics.mediumImpact();
+                    onDelete?.call();
+                  },
                   visualDensity: VisualDensity.compact,
                 ),
             ],

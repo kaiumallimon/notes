@@ -16,6 +16,8 @@ class SettingsProvider extends ChangeNotifier {
   ThemeMode get themeMode => _settings.themeMode;
   bool get useDynamicColor => _settings.useDynamicColor;
   bool get isGridView => _settings.isGridView;
+  int get primaryColorValue => _settings.primaryColorValue;
+  Color get primaryColor => _settings.primaryColor;
   bool get isInitialized => _isInitialized;
 
   Future<void> setThemeMode(ThemeMode mode) async {
@@ -28,6 +30,12 @@ class SettingsProvider extends ChangeNotifier {
     _settings = _settings.copyWith(useDynamicColor: enabled);
     notifyListeners();
     await _repository.setUseDynamicColor(enabled);
+  }
+
+  Future<void> setPrimaryColor(int colorValue) async {
+    _settings = _settings.copyWith(primaryColorValue: colorValue);
+    notifyListeners();
+    await _repository.setPrimaryColor(colorValue);
   }
 
   Future<void> toggleGridView() async {

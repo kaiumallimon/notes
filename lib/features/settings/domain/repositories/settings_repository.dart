@@ -7,4 +7,5 @@ abstract class SettingsRepository {
   Future<void> setThemeMode(ThemeMode themeMode);
   Future<void> setUseDynamicColor(bool enabled);
   Future<void> setIsGridView(bool isGrid);
+  Future<void> setPrimaryColor(int colorValue);
 }

@@ -9,6 +9,8 @@ abstract class SettingsLocalDataSource {
   Future<void> setUseDynamicColor(bool enabled);
   bool getIsGridView();
   Future<void> setIsGridView(bool isGrid);
+  int getPrimaryColorValue();
+  Future<void> setPrimaryColorValue(int colorValue);
 }
 
 class SettingsLocalDataSourceImpl implements SettingsLocalDataSource {
@@ -48,5 +50,15 @@ class SettingsLocalDataSourceImpl implements SettingsLocalDataSource {
   @override
   Future<void> setIsGridView(bool isGrid) async {
     await _prefs.setBool(AppKeys.isGridViewKey, isGrid);
+  }
+
+  @override
+  int getPrimaryColorValue() {
+    return _prefs.getInt(AppKeys.primaryColorKey) ?? 0xFF8A5A00;
+  }
+
+  @override
+  Future<void> setPrimaryColorValue(int colorValue) async {
+    await _prefs.setInt(AppKeys.primaryColorKey, colorValue);
   }
 }

@@ -13,9 +13,19 @@ import 'app_typography.dart';
 /// and custom Golden fallback palettes.
 abstract final class AppTheme {
   /// Builds the light ColorScheme, preferring dynamic wallpaper colors if available.
-  static ColorScheme buildLightColorScheme(ColorScheme? dynamicLight, {bool enableDynamic = true}) {
+  static ColorScheme buildLightColorScheme(
+    ColorScheme? dynamicLight, {
+    bool enableDynamic = true,
+    Color? primaryColor,
+  }) {
     if (enableDynamic && dynamicLight != null) {
       return dynamicLight.harmonized();
+    }
+    if (primaryColor != null) {
+      return ColorScheme.fromSeed(
+        seedColor: primaryColor,
+        brightness: Brightness.light,
+      );
     }
     return const ColorScheme(
       brightness: Brightness.light,
@@ -48,9 +58,19 @@ abstract final class AppTheme {
   }
 
   /// Builds the dark ColorScheme, preferring dynamic wallpaper colors if available.
-  static ColorScheme buildDarkColorScheme(ColorScheme? dynamicDark, {bool enableDynamic = true}) {
+  static ColorScheme buildDarkColorScheme(
+    ColorScheme? dynamicDark, {
+    bool enableDynamic = true,
+    Color? primaryColor,
+  }) {
     if (enableDynamic && dynamicDark != null) {
       return dynamicDark.harmonized();
+    }
+    if (primaryColor != null) {
+      return ColorScheme.fromSeed(
+        seedColor: primaryColor,
+        brightness: Brightness.dark,
+      );
     }
     return const ColorScheme(
       brightness: Brightness.dark,
@@ -83,14 +103,30 @@ abstract final class AppTheme {
   }
 
   /// Light ThemeData
-  static ThemeData light({ColorScheme? dynamicScheme, bool enableDynamic = true}) {
-    final scheme = buildLightColorScheme(dynamicScheme, enableDynamic: enableDynamic);
+  static ThemeData light({
+    ColorScheme? dynamicScheme,
+    bool enableDynamic = true,
+    Color? primaryColor,
+  }) {
+    final scheme = buildLightColorScheme(
+      dynamicScheme,
+      enableDynamic: enableDynamic,
+      primaryColor: primaryColor,
+    );
     return _buildTheme(scheme);
   }
 
   /// Dark ThemeData
-  static ThemeData dark({ColorScheme? dynamicScheme, bool enableDynamic = true}) {
-    final scheme = buildDarkColorScheme(dynamicScheme, enableDynamic: enableDynamic);
+  static ThemeData dark({
+    ColorScheme? dynamicScheme,
+    bool enableDynamic = true,
+    Color? primaryColor,
+  }) {
+    final scheme = buildDarkColorScheme(
+      dynamicScheme,
+      enableDynamic: enableDynamic,
+      primaryColor: primaryColor,
+    );
     return _buildTheme(scheme);
   }
 
@@ -141,14 +177,14 @@ abstract final class AppTheme {
         shape: const RoundedRectangleBorder(borderRadius: AppRadius.radiusCard),
       ),
 
-      // Floating Action Button
+      // Floating Action Button (Fully Circular)
       floatingActionButtonTheme: FloatingActionButtonThemeData(
         elevation: AppElevations.level3,
         hoverElevation: AppElevations.level4,
         highlightElevation: AppElevations.level4,
         backgroundColor: scheme.primaryContainer,
         foregroundColor: scheme.onPrimaryContainer,
-        shape: const RoundedRectangleBorder(borderRadius: AppRadius.radiusLg),
+        shape: const CircleBorder(),
       ),
 
       // Navigation Bar

@@ -10,6 +10,7 @@ class TaskModel {
   final int createdAtMillis;
   final int? completedAtMillis;
   final int? dueDateMillis;
+  final List<Map<String, dynamic>> subtasks;
 
   const TaskModel({
     required this.id,
@@ -19,6 +20,7 @@ class TaskModel {
     required this.createdAtMillis,
     this.completedAtMillis,
     this.dueDateMillis,
+    this.subtasks = const [],
   });
 
   /// Map to domain entity
@@ -35,6 +37,7 @@ class TaskModel {
       dueDate: dueDateMillis != null
           ? DateTime.fromMillisecondsSinceEpoch(dueDateMillis!)
           : null,
+      subtasks: subtasks.map(SubTaskEntity.fromMap).toList(),
     );
   }
 
@@ -48,6 +51,7 @@ class TaskModel {
       createdAtMillis: entity.createdAt.millisecondsSinceEpoch,
       completedAtMillis: entity.completedAt?.millisecondsSinceEpoch,
       dueDateMillis: entity.dueDate?.millisecondsSinceEpoch,
+      subtasks: entity.subtasks.map((s) => s.toMap()).toList(),
     );
   }
 
@@ -60,10 +64,21 @@ class TaskModel {
       'createdAtMillis': createdAtMillis,
       'completedAtMillis': completedAtMillis,
       'dueDateMillis': dueDateMillis,
+      'subtasks': subtasks,
     };
   }
 
   factory TaskModel.fromMap(Map<dynamic, dynamic> map) {
+    final rawSubtasks = map['subtasks'];
+    final List<Map<String, dynamic>> parsedSubtasks = [];
+    if (rawSubtasks is List) {
+      for (final item in rawSubtasks) {
+        if (item is Map) {
+          parsedSubtasks.add(Map<String, dynamic>.from(item));
+        }
+      }
+    }
+
     return TaskModel(
       id: map['id'] as String? ?? '',
       title: map['title'] as String? ?? '',
@@ -72,6 +87,7 @@ class TaskModel {
       createdAtMillis: map['createdAtMillis'] as int? ?? DateTime.now().millisecondsSinceEpoch,
       completedAtMillis: map['completedAtMillis'] as int?,
       dueDateMillis: map['dueDateMillis'] as int?,
+      subtasks: parsedSubtasks,
     );
   }
 }
@@ -87,6 +103,17 @@ class TaskModelAdapter extends TypeAdapter<TaskModel> {
     final fields = <int, dynamic>{
       for (int i = 0; i < numOfFields; i++) reader.readByte(): reader.read(),
     };
+
+    final rawSubtasks = fields[7];
+    final List<Map<String, dynamic>> parsedSubtasks = [];
+    if (rawSubtasks is List) {
+      for (final item in rawSubtasks) {
+        if (item is Map) {
+          parsedSubtasks.add(Map<String, dynamic>.from(item));
+        }
+      }
+    }
+
     return TaskModel(
       id: fields[0] as String? ?? '',
       title: fields[1] as String? ?? '',
@@ -95,13 +122,14 @@ class TaskModelAdapter extends TypeAdapter<TaskModel> {
       createdAtMillis: fields[4] as int? ?? 0,
       completedAtMillis: fields[5] as int?,
       dueDateMillis: fields[6] as int?,
+      subtasks: parsedSubtasks,
     );
   }
 
   @override
   void write(BinaryWriter writer, TaskModel obj) {
     writer
-      ..writeByte(7)
+      ..writeByte(8)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -115,6 +143,8 @@ class TaskModelAdapter extends TypeAdapter<TaskModel> {
       ..writeByte(5)
       ..write(obj.completedAtMillis)
       ..writeByte(6)
-      ..write(obj.dueDateMillis);
+      ..write(obj.dueDateMillis)
+      ..writeByte(7)
+      ..write(obj.subtasks);
   }
 }

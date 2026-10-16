@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/constants/app_breakpoints.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/strings/app_strings.dart';
+import '../../../../core/utils/app_haptics.dart';
 import '../../../tasks/presentation/widgets/add_task_bottom_sheet.dart';
 
 class AppNavigationShell extends StatelessWidget {
@@ -18,6 +18,7 @@ class AppNavigationShell extends StatelessWidget {
   });
 
   void _onDestinationSelected(BuildContext context, int index) {
+    AppHaptics.selectionClick();
     navigationShell.goBranch(
       index,
       initialLocation: index == navigationShell.currentIndex,
@@ -25,6 +26,7 @@ class AppNavigationShell extends StatelessWidget {
   }
 
   void _onFabPressed(BuildContext context) {
+    AppHaptics.lightImpact();
     if (navigationShell.currentIndex == 0) {
       context.push(AppRoutes.editor);
     } else {
@@ -45,19 +47,22 @@ class AppNavigationShell extends StatelessWidget {
           onDestinationSelected: (index) => _onDestinationSelected(context, index),
           destinations: const [
             NavigationDestination(
-              icon: Icon(LucideIcons.fileText, size: AppDimensions.iconStandard),
+              icon: Icon(Icons.description_outlined, size: AppDimensions.iconStandard),
+              selectedIcon: Icon(Icons.description, size: AppDimensions.iconStandard),
               label: AppStrings.navNotes,
             ),
             NavigationDestination(
-              icon: Icon(LucideIcons.checkSquare, size: AppDimensions.iconStandard),
+              icon: Icon(Icons.check_circle_outline_rounded, size: AppDimensions.iconStandard),
+              selectedIcon: Icon(Icons.check_circle_rounded, size: AppDimensions.iconStandard),
               label: AppStrings.navTasks,
             ),
           ],
         ),
         floatingActionButton: FloatingActionButton(
+          shape: const CircleBorder(),
           onPressed: () => _onFabPressed(context),
           tooltip: isNotesTab ? AppStrings.tooltipNewNote : AppStrings.tooltipNewTask,
-          child: const Icon(LucideIcons.plus, size: AppDimensions.iconStandard),
+          child: const Icon(Icons.add_rounded, size: AppDimensions.iconStandard),
         ),
       );
     }
@@ -73,19 +78,22 @@ class AppNavigationShell extends StatelessWidget {
             leading: Padding(
               padding: const EdgeInsets.only(bottom: AppSpacing.space4),
               child: FloatingActionButton(
+                shape: const CircleBorder(),
                 onPressed: () => _onFabPressed(context),
                 tooltip: isNotesTab ? AppStrings.tooltipNewNote : AppStrings.tooltipNewTask,
                 elevation: 0,
-                child: const Icon(LucideIcons.plus, size: AppDimensions.iconStandard),
+                child: const Icon(Icons.add_rounded, size: AppDimensions.iconStandard),
               ),
             ),
             destinations: const [
               NavigationRailDestination(
-                icon: Icon(LucideIcons.fileText, size: AppDimensions.iconStandard),
+                icon: Icon(Icons.description_outlined, size: AppDimensions.iconStandard),
+                selectedIcon: Icon(Icons.description, size: AppDimensions.iconStandard),
                 label: Text(AppStrings.navNotes),
               ),
               NavigationRailDestination(
-                icon: Icon(LucideIcons.checkSquare, size: AppDimensions.iconStandard),
+                icon: Icon(Icons.check_circle_outline_rounded, size: AppDimensions.iconStandard),
+                selectedIcon: Icon(Icons.check_circle_rounded, size: AppDimensions.iconStandard),
                 label: Text(AppStrings.navTasks),
               ),
             ],

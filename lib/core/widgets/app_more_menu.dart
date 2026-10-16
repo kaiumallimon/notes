@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
-
 import '../constants/app_dimensions.dart';
 import '../constants/app_radius.dart';
 import '../constants/app_spacing.dart';
 import '../router/app_routes.dart';
 import '../strings/app_strings.dart';
+import '../utils/app_haptics.dart';
 
 /// Reusable Material 3 More Options (three-dot) menu for app bars.
 /// Houses Archive and Settings destinations.
@@ -19,7 +18,7 @@ class AppMoreMenu extends StatelessWidget {
     final colorScheme = theme.colorScheme;
 
     return PopupMenuButton<String>(
-      icon: const Icon(LucideIcons.ellipsisVertical, size: AppDimensions.iconStandard),
+      icon: const Icon(Icons.more_vert_rounded, size: AppDimensions.iconStandard),
       tooltip: AppStrings.tooltipMore,
       shape: const RoundedRectangleBorder(
         borderRadius: AppRadius.radiusMd,
@@ -32,6 +31,7 @@ class AppMoreMenu extends StatelessWidget {
       color: colorScheme.surfaceContainerHigh,
       elevation: 2,
       onSelected: (value) {
+        AppHaptics.selectionClick();
         switch (value) {
           case 'archive':
             context.push(AppRoutes.archive);
@@ -47,7 +47,7 @@ class AppMoreMenu extends StatelessWidget {
           child: Row(
             children: [
               Icon(
-                LucideIcons.archive,
+                Icons.archive_outlined,
                 size: AppDimensions.iconSmall,
                 color: colorScheme.onSurfaceVariant,
               ),
@@ -66,7 +66,7 @@ class AppMoreMenu extends StatelessWidget {
           child: Row(
             children: [
               Icon(
-                LucideIcons.settings,
+                Icons.settings_outlined,
                 size: AppDimensions.iconSmall,
                 color: colorScheme.onSurfaceVariant,
               ),

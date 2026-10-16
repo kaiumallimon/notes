@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/strings/app_strings.dart';
 import '../../../../core/theme/motion_physics.dart';
+import '../../../../core/utils/app_haptics.dart';
 import '../../../notes/presentation/providers/notes_provider.dart';
 import '../../../notes/presentation/widgets/confirmation_dialog.dart';
 import '../../../notes/presentation/widgets/empty_notes_view.dart';
@@ -107,17 +107,23 @@ class FoldersScreen extends StatelessWidget {
         ),
         actions: [
           IconButton(
-            icon: const Icon(LucideIcons.folderPlus, size: AppDimensions.iconStandard),
+            icon: const Icon(Icons.create_new_folder_outlined, size: AppDimensions.iconStandard),
             tooltip: AppStrings.actionAddFolder,
-            onPressed: () => _showAddFolder(context),
+            onPressed: () {
+              AppHaptics.lightImpact();
+              _showAddFolder(context);
+            },
           ),
           AppSpacing.gapW8,
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _showAddFolder(context),
-        icon: const Icon(LucideIcons.plus, size: AppDimensions.iconStandard),
-        label: const Text(AppStrings.actionAddFolder),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () {
+          AppHaptics.lightImpact();
+          _showAddFolder(context);
+        },
+        tooltip: AppStrings.actionAddFolder,
+        child: const Icon(Icons.create_new_folder_outlined, size: AppDimensions.iconStandard),
       ),
       body: CustomScrollView(
         physics: const SmoothMaterialScrollPhysics(),
@@ -133,6 +139,7 @@ class FoldersScreen extends StatelessWidget {
                 noteCount: notesProvider.allActiveNotesCount,
                 isSelected: selectedFolderId == null,
                 onTap: () {
+                  AppHaptics.selectionClick();
                   notesProvider.setSelectedFolder(null);
                   foldersProvider.selectFolder(null);
                   context.pop();
@@ -147,12 +154,15 @@ class FoldersScreen extends StatelessWidget {
             SliverFillRemaining(
               hasScrollBody: false,
               child: EmptyNotesView(
-                icon: LucideIcons.folderClosed,
+                icon: Icons.folder_open_rounded,
                 title: AppStrings.emptyFoldersTitle,
                 subtitle: AppStrings.emptyFoldersSubtitle,
                 action: FilledButton.icon(
-                  onPressed: () => _showAddFolder(context),
-                  icon: const Icon(LucideIcons.plus, size: AppDimensions.iconSmall),
+                  onPressed: () {
+                    AppHaptics.lightImpact();
+                    _showAddFolder(context);
+                  },
+                  icon: const Icon(Icons.add_rounded, size: AppDimensions.iconSmall),
                   label: const Text(AppStrings.actionAddFolder),
                 ),
               ),
@@ -173,6 +183,7 @@ class FoldersScreen extends StatelessWidget {
                     noteCount: noteCount,
                     isSelected: isSelected,
                     onTap: () {
+                      AppHaptics.selectionClick();
                       notesProvider.setSelectedFolder(folder.id);
                       foldersProvider.selectFolder(folder.id);
                       context.pop();

@@ -69,7 +69,12 @@ class TasksProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> addTask(String title, {String description = '', DateTime? dueDate}) async {
+  Future<void> addTask(
+    String title, {
+    String description = '',
+    DateTime? dueDate,
+    List<SubTaskEntity> subtasks = const [],
+  }) async {
     final trimmed = title.trim();
     if (trimmed.isEmpty) return;
 
@@ -81,6 +86,7 @@ class TasksProvider extends ChangeNotifier {
       isDone: false,
       createdAt: now,
       dueDate: dueDate,
+      subtasks: subtasks,
     );
 
     try {
@@ -106,7 +112,48 @@ class TasksProvider extends ChangeNotifier {
 
   Future<void> toggleTaskDone(String id) async {
     try {
-      await _toggleTaskDoneUseCase(id);
+      final task = _tasks.firstWhere((t) => t.id == id);
+      if (!task.hasSubtasks) {
+        await _toggleTaskDoneUseCase(id);
+      } else {
+        final newDone = !task.isDone;
+        final updatedSubtasks = task.subtasks.map((s) => s.copyWith(isDone: newDone)).toList();
+        final updated = task.copyWith(
+          isDone: newDone,
+          completedAt: newDone ? DateTime.now() : null,
+          subtasks: updatedSubtasks,
+        );
+        await _saveTaskUseCase(updated);
+      }
+      await loadTasks();
+    } catch (e) {
+      _errorMessage = e.toString();
+      notifyListeners();
+      rethrow;
+    }
+  }
+
+  Future<void> toggleSubTaskDone(String taskId, String subTaskId) async {
+    try {
+      final taskIndex = _tasks.indexWhere((t) => t.id == taskId);
+      if (taskIndex < 0) return;
+      final task = _tasks[taskIndex];
+
+      final updatedSubtasks = task.subtasks.map((s) {
+        if (s.id == subTaskId) {
+          return s.copyWith(isDone: !s.isDone);
+        }
+        return s;
+      }).toList();
+
+      final allDone = updatedSubtasks.isNotEmpty && updatedSubtasks.every((s) => s.isDone);
+      final updated = task.copyWith(
+        subtasks: updatedSubtasks,
+        isDone: allDone,
+        completedAt: allDone ? (task.completedAt ?? DateTime.now()) : null,
+      );
+
+      await _saveTaskUseCase(updated);
       await loadTasks();
     } catch (e) {
       _errorMessage = e.toString();

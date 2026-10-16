@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:notes/core/widgets/app_more_menu.dart';
 import 'package:notes/core/widgets/app_segmented_button.dart';
 import 'package:notes/core/constants/app_dimensions.dart';
@@ -35,6 +35,7 @@ import 'package:provider/provider.dart';
 import 'package:notes/features/tasks/data/models/task_model.dart';
 import 'package:notes/features/tasks/domain/entities/task_entity.dart';
 import 'package:notes/features/tasks/domain/repositories/task_repository.dart';
+import 'package:notes/core/theme/app_typography.dart';
 import 'package:notes/features/tasks/domain/usecases/delete_task_usecase.dart';
 import 'package:notes/features/tasks/domain/usecases/get_tasks_usecase.dart';
 import 'package:notes/features/tasks/domain/usecases/save_task_usecase.dart';
@@ -42,6 +43,10 @@ import 'package:notes/features/tasks/domain/usecases/toggle_task_done_usecase.da
 import 'package:notes/features/tasks/presentation/providers/tasks_provider.dart';
 
 void main() {
+  setUpAll(() {
+    AppTypography.useSystemFont = true;
+    GoogleFonts.config.allowRuntimeFetching = false;
+  });
   group('Material 3 Design Tokens Validation', () {
     test('Spacing scale adheres to 4dp/8dp rhythm', () {
       expect(AppSpacing.space1, 4.0);
@@ -440,11 +445,11 @@ void main() {
 
       final icons = tester.widgetList<Icon>(find.byType(Icon));
       expect(
-        icons.any((icon) => icon.icon == LucideIcons.archive && icon.size == AppDimensions.iconSmall),
+        icons.any((icon) => icon.icon == Icons.archive_outlined && icon.size == AppDimensions.iconSmall),
         isTrue,
       );
       expect(
-        icons.any((icon) => icon.icon == LucideIcons.settings && icon.size == AppDimensions.iconSmall),
+        icons.any((icon) => icon.icon == Icons.settings_outlined && icon.size == AppDimensions.iconSmall),
         isTrue,
       );
     });
@@ -621,6 +626,155 @@ void main() {
       expect(lightTheme.appBarTheme.toolbarHeight, equals(AppDimensions.appBarHeight));
       expect(darkTheme.appBarTheme.toolbarHeight, equals(AppDimensions.appBarHeight));
       expect(AppDimensions.appBarHeight, equals(64.0));
+    });
+  });
+
+  group('DateFormatter Relative Time Tests', () {
+    test('formatRelativeTime outputs accurate humanized times', () {
+      final now = DateTime.now();
+      expect(DateFormatter.formatRelativeTime(now), equals('Just now'));
+      expect(DateFormatter.formatRelativeTime(now.subtract(const Duration(minutes: 5))), equals('5 mins ago'));
+      expect(DateFormatter.formatRelativeTime(now.subtract(const Duration(hours: 3))), equals('3 hours ago'));
+    });
+  });
+
+  group('NoteCard Title and Content Fallback Logic Tests', () {
+    testWidgets('multiline content without title uses first line as title and rest as content', (tester) async {
+      final note = NoteEntity(
+        id: '1',
+        title: '',
+        content: 'First line header\nSecond line body\nThird line body',
+        createdAt: DateTime.now(),
+        updatedAt: DateTime.now(),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: NoteCard(
+              note: note,
+              onTap: () {},
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('First line header'), findsOneWidget);
+      expect(find.text('Second line body\nThird line body'), findsOneWidget);
+    });
+
+    testWidgets('single line content without title uses line as title and No Text as content', (tester) async {
+      final note = NoteEntity(
+        id: '2',
+        title: '',
+        content: 'Single line of text only',
+        createdAt: DateTime.now(),
+        updatedAt: DateTime.now(),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: NoteCard(
+              note: note,
+              onTap: () {},
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('Single line of text only'), findsOneWidget);
+      expect(find.text('No Text'), findsOneWidget);
+    });
+
+    testWidgets('empty note uses Untitled as title and No Text as content', (tester) async {
+      final note = NoteEntity(
+        id: '3',
+        title: '',
+        content: '',
+        createdAt: DateTime.now(),
+        updatedAt: DateTime.now(),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: NoteCard(
+              note: note,
+              onTap: () {},
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('Untitled'), findsOneWidget);
+      expect(find.text('No Text'), findsOneWidget);
+    });
+  });
+
+  group('Subtasks Domain & Serialization Tests', () {
+    test('SubTaskEntity serialization and TaskEntity progress helpers', () {
+      final subtasks = [
+        SubTaskEntity(id: 's1', title: 'Buy milk', isDone: true),
+        SubTaskEntity(id: 's2', title: 'Buy bread', isDone: false),
+        SubTaskEntity(id: 's3', title: 'Buy butter', isDone: false),
+      ];
+
+      final task = TaskEntity(
+        id: 't1',
+        title: 'Grocery shopping',
+        createdAt: DateTime.now(),
+        subtasks: subtasks,
+      );
+
+      expect(task.hasSubtasks, isTrue);
+      expect(task.totalSubtasksCount, 3);
+      expect(task.completedSubtasksCount, 1);
+
+      final model = TaskModel.fromEntity(task);
+      expect(model.subtasks.length, 3);
+      expect(model.subtasks[0]['title'], 'Buy milk');
+      expect(model.subtasks[0]['isDone'], true);
+
+      final backToEntity = model.toEntity();
+      expect(backToEntity.subtasks.length, 3);
+      expect(backToEntity.subtasks[0].title, 'Buy milk');
+      expect(backToEntity.subtasks[0].isDone, true);
+    });
+
+    test('TasksProvider toggleSubTaskDone updates subtask completion reactively', () async {
+      final initialTask = TaskEntity(
+        id: 'task-sub',
+        title: 'Project roadmap',
+        createdAt: DateTime.now(),
+        subtasks: [
+          SubTaskEntity(id: 'st-1', title: 'Design system', isDone: false),
+          SubTaskEntity(id: 'st-2', title: 'Backend API', isDone: false),
+        ],
+      );
+
+      final fakeRepo = _FakeTaskRepository([initialTask]);
+      final provider = TasksProvider(
+        GetTasksUseCase(fakeRepo),
+        SaveTaskUseCase(fakeRepo),
+        DeleteTaskUseCase(fakeRepo),
+        ToggleTaskDoneUseCase(fakeRepo),
+      );
+
+      await provider.loadTasks();
+      expect(provider.upcomingTasks.first.completedSubtasksCount, 0);
+
+      await provider.toggleSubTaskDone('task-sub', 'st-1');
+      expect(provider.upcomingTasks.first.completedSubtasksCount, 1);
+      expect(provider.upcomingTasks.first.subtasks.first.isDone, isTrue);
+    });
+  });
+
+  group('M3 Circular FAB and Theme Custom Seed Tests', () {
+    test('AppTheme enforces CircleBorder for FAB and custom primary seed', () {
+      final theme = AppTheme.light(primaryColor: Colors.deepPurple);
+      expect(theme.floatingActionButtonTheme.shape, const CircleBorder());
+      expect(theme.colorScheme.primary, isNotNull);
     });
   });
 }

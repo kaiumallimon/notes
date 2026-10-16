@@ -38,26 +38,28 @@ abstract final class AppTypography {
   static const double labelMediumHeight = 16.0 / 12.0;
   static const double labelSmallHeight = 16.0 / 11.0;
 
+  /// When true (e.g. in test suites without network access), uses the system fallback font.
+  static bool useSystemFont = false;
+
   /// Creates a complete Material 3 TextTheme configured with Inter.
   static TextTheme createTextTheme(ColorScheme colorScheme) {
     final baseTextTheme = Typography.material2021(platform: TargetPlatform.android).black;
 
-    return GoogleFonts.interTextTheme(
-      baseTextTheme.copyWith(
-        displayLarge: TextStyle(
-          fontSize: displayLargeSize,
-          fontWeight: FontWeight.w400,
-          height: displayLargeHeight,
-          color: colorScheme.onSurface,
-        ),
-        displayMedium: TextStyle(
-          fontSize: displayMediumSize,
-          fontWeight: FontWeight.w400,
-          height: displayMediumHeight,
-          color: colorScheme.onSurface,
-        ),
-        displaySmall: TextStyle(
-          fontSize: displaySmallSize,
+    final styledTheme = baseTextTheme.copyWith(
+      displayLarge: TextStyle(
+        fontSize: displayLargeSize,
+        fontWeight: FontWeight.w400,
+        height: displayLargeHeight,
+        color: colorScheme.onSurface,
+      ),
+      displayMedium: TextStyle(
+        fontSize: displayMediumSize,
+        fontWeight: FontWeight.w400,
+        height: displayMediumHeight,
+        color: colorScheme.onSurface,
+      ),
+      displaySmall: TextStyle(
+        fontSize: displaySmallSize,
           fontWeight: FontWeight.w400,
           height: displaySmallHeight,
           color: colorScheme.onSurface,
@@ -134,7 +136,12 @@ abstract final class AppTypography {
           height: labelSmallHeight,
           color: colorScheme.onSurfaceVariant,
         ),
-      ),
-    );
+      );
+
+    if (useSystemFont) {
+      return styledTheme;
+    }
+
+    return GoogleFonts.interTextTheme(styledTheme);
   }
 }

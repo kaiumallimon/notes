@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../core/constants/app_dimensions.dart';
+import '../../../../core/constants/app_motion.dart';
 import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/strings/app_strings.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/utils/app_haptics.dart';
 import '../../../../core/widgets/app_segmented_button.dart';
 import '../providers/settings_provider.dart';
 
@@ -44,28 +46,29 @@ class SettingsScreen extends StatelessWidget {
                       ButtonSegment(
                         value: ThemeMode.system,
                         label: Text(AppStrings.settingsThemeSystem),
-                        icon: Icon(LucideIcons.sunMoon, size: AppDimensions.iconSmall),
+                        icon: Icon(Icons.brightness_auto_outlined, size: AppDimensions.iconSmall),
                       ),
                       ButtonSegment(
                         value: ThemeMode.light,
                         label: Text(AppStrings.settingsThemeLight),
-                        icon: Icon(LucideIcons.sun, size: AppDimensions.iconSmall),
+                        icon: Icon(Icons.light_mode_outlined, size: AppDimensions.iconSmall),
                       ),
                       ButtonSegment(
                         value: ThemeMode.dark,
                         label: Text(AppStrings.settingsThemeDark),
-                        icon: Icon(LucideIcons.moon, size: AppDimensions.iconSmall),
+                        icon: Icon(Icons.dark_mode_outlined, size: AppDimensions.iconSmall),
                       ),
                     ],
                     selected: {settingsProvider.themeMode},
                     onSelectionChanged: (selected) {
+                      AppHaptics.selectionClick();
                       settingsProvider.setThemeMode(selected.first);
                     },
                   ),
                   AppSpacing.gapH16,
                   SwitchListTile.adaptive(
                     contentPadding: EdgeInsets.zero,
-                    secondary: const Icon(LucideIcons.palette, size: AppDimensions.iconStandard),
+                    secondary: const Icon(Icons.palette_outlined, size: AppDimensions.iconStandard),
                     title: const Text(AppStrings.settingsDynamicColor),
                     subtitle: Text(
                       AppStrings.settingsDynamicColorSubtitle,
@@ -74,7 +77,96 @@ class SettingsScreen extends StatelessWidget {
                       ),
                     ),
                     value: settingsProvider.useDynamicColor,
-                    onChanged: settingsProvider.setUseDynamicColor,
+                    onChanged: (val) {
+                      AppHaptics.selectionClick();
+                      settingsProvider.setUseDynamicColor(val);
+                    },
+                  ),
+
+                  // Static Primary Colors - Smoothly revealed only when Dynamic Colors is disabled
+                  AnimatedSize(
+                    duration: AppMotion.standardTransition,
+                    curve: AppMotion.emphasizedDecelerate,
+                    child: AnimatedOpacity(
+                      opacity: !settingsProvider.useDynamicColor ? 1.0 : 0.0,
+                      duration: AppMotion.shortTransition,
+                      curve: AppMotion.standard,
+                      child: !settingsProvider.useDynamicColor
+                          ? Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Divider(height: 24),
+                                Row(
+                                  children: [
+                                    Text(
+                                      'Primary Color Theme',
+                                      style: theme.textTheme.titleSmall?.copyWith(
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                    const Spacer(),
+                                    Container(
+                                      width: 16,
+                                      height: 16,
+                                      decoration: BoxDecoration(
+                                        color: settingsProvider.primaryColor,
+                                        shape: BoxShape.circle,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                AppSpacing.gapH12,
+                                Wrap(
+                                  spacing: AppSpacing.space3,
+                                  runSpacing: AppSpacing.space3,
+                                  children: AppColors.customPrimaryColors.map((color) {
+                                    final isSelected = settingsProvider.primaryColorValue == color.toARGB32();
+                                    return GestureDetector(
+                                      onTap: () {
+                                        AppHaptics.selectionClick();
+                                        settingsProvider.setPrimaryColor(color.toARGB32());
+                                      },
+                                      child: AnimatedContainer(
+                                        duration: AppMotion.shortTransition,
+                                        curve: AppMotion.emphasized,
+                                        width: 44,
+                                        height: 44,
+                                        decoration: BoxDecoration(
+                                          color: color,
+                                          shape: BoxShape.circle,
+                                          border: Border.all(
+                                            color: isSelected
+                                                ? colorScheme.onSurface
+                                                : Colors.transparent,
+                                            width: isSelected ? 3.0 : 0.0,
+                                          ),
+                                          boxShadow: [
+                                            if (isSelected)
+                                              BoxShadow(
+                                                color: color.withValues(alpha: 0.4),
+                                                blurRadius: 8,
+                                                offset: const Offset(0, 2),
+                                              ),
+                                          ],
+                                        ),
+                                        child: isSelected
+                                            ? const Center(
+                                                child: Icon(
+                                                  Icons.check_rounded,
+                                                  color: Colors.white,
+                                                  size: AppDimensions.iconSmall,
+                                                ),
+                                              )
+                                            : null,
+                                      ),
+                                    );
+                                  }).toList(),
+                                ),
+                                AppSpacing.gapH8,
+                              ],
+                            )
+                          : const SizedBox.shrink(),
+                    ),
                   ),
                 ],
               ),
@@ -90,7 +182,7 @@ class SettingsScreen extends StatelessWidget {
               children: [
                 SwitchListTile.adaptive(
                   secondary: Icon(
-                    settingsProvider.isGridView ? LucideIcons.layoutGrid : LucideIcons.list,
+                    settingsProvider.isGridView ? Icons.grid_view_rounded : Icons.view_agenda_outlined,
                     size: AppDimensions.iconStandard,
                   ),
                   title: const Text(AppStrings.settingsLayoutMode),
@@ -103,7 +195,10 @@ class SettingsScreen extends StatelessWidget {
                     ),
                   ),
                   value: settingsProvider.isGridView,
-                  onChanged: (_) => settingsProvider.toggleGridView(),
+                  onChanged: (_) {
+                    AppHaptics.selectionClick();
+                    settingsProvider.toggleGridView();
+                  },
                 ),
               ],
             ),
@@ -115,7 +210,7 @@ class SettingsScreen extends StatelessWidget {
           _buildSectionHeader(context, AppStrings.settingsSectionStorage),
           Card(
             child: ListTile(
-              leading: const Icon(LucideIcons.shieldCheck, size: AppDimensions.iconStandard),
+              leading: const Icon(Icons.security_outlined, size: AppDimensions.iconStandard),
               title: const Text(AppStrings.settingsStorageLocal),
               subtitle: Text(
                 AppStrings.settingsStorageLocalSubtitle,
@@ -134,7 +229,7 @@ class SettingsScreen extends StatelessWidget {
             child: Column(
               children: [
                 ListTile(
-                  leading: const Icon(LucideIcons.info, size: AppDimensions.iconStandard),
+                  leading: const Icon(Icons.info_outline, size: AppDimensions.iconStandard),
                   title: const Text(AppStrings.settingsVersionLabel),
                   trailing: Text(
                     AppStrings.settingsVersionValue,
@@ -145,7 +240,7 @@ class SettingsScreen extends StatelessWidget {
                 ),
                 const Divider(height: 1),
                 ListTile(
-                  leading: const Icon(LucideIcons.sparkles, size: AppDimensions.iconStandard),
+                  leading: const Icon(Icons.auto_awesome_outlined, size: AppDimensions.iconStandard),
                   title: const Text(AppStrings.settingsDesignSystem),
                   trailing: Text(
                     AppStrings.settingsDesignSystemValue,

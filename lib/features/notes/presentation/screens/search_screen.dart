@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../core/constants/app_dimensions.dart';
@@ -9,6 +8,7 @@ import '../../../../core/di/service_locator.dart';
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/strings/app_strings.dart';
 import '../../../../core/theme/motion_physics.dart';
+import '../../../../core/utils/app_haptics.dart';
 import '../../../settings/presentation/providers/settings_provider.dart';
 import '../providers/search_provider.dart';
 import '../widgets/empty_notes_view.dart';
@@ -49,9 +49,12 @@ class _SearchScreenState extends State<SearchScreen> {
       child: Scaffold(
         appBar: AppBar(
           leading: IconButton(
-            icon: const Icon(LucideIcons.arrowLeft, size: AppDimensions.iconStandard),
+            icon: const Icon(Icons.arrow_back_rounded, size: AppDimensions.iconStandard),
             tooltip: AppStrings.tooltipBack,
-            onPressed: () => context.pop(),
+            onPressed: () {
+              AppHaptics.lightImpact();
+              context.pop();
+            },
           ),
           title: TextField(
             controller: _textController,
@@ -75,9 +78,10 @@ class _SearchScreenState extends State<SearchScreen> {
           actions: [
             if (_textController.text.isNotEmpty)
               IconButton(
-                icon: const Icon(LucideIcons.x, size: AppDimensions.iconStandard),
+                icon: const Icon(Icons.close_rounded, size: AppDimensions.iconStandard),
                 tooltip: AppStrings.actionClear,
                 onPressed: () {
+                  AppHaptics.selectionClick();
                   _textController.clear();
                   _searchProvider.clear();
                 },
@@ -93,7 +97,7 @@ class _SearchScreenState extends State<SearchScreen> {
 
             if (provider.query.isEmpty) {
               return const EmptyNotesView(
-                icon: LucideIcons.search,
+                icon: Icons.search_rounded,
                 title: AppStrings.titleSearch,
                 subtitle: AppStrings.emptySearchSubtitle,
               );
@@ -101,7 +105,7 @@ class _SearchScreenState extends State<SearchScreen> {
 
             if (provider.results.isEmpty) {
               return const EmptyNotesView(
-                icon: LucideIcons.searchX,
+                icon: Icons.search_off_rounded,
                 title: AppStrings.emptySearchTitle,
                 subtitle: AppStrings.emptySearchSubtitle,
               );

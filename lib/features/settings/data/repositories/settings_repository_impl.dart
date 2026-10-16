@@ -14,6 +14,7 @@ class SettingsRepositoryImpl implements SettingsRepository {
       themeMode: _dataSource.getThemeMode(),
       useDynamicColor: _dataSource.getUseDynamicColor(),
       isGridView: _dataSource.getIsGridView(),
+      primaryColorValue: _dataSource.getPrimaryColorValue(),
     );
   }
 
@@ -35,5 +36,10 @@ class SettingsRepositoryImpl implements SettingsRepository {
   @override
   Future<void> setIsGridView(bool isGrid) async {
     await _dataSource.setIsGridView(isGrid);
+  }
+
+  @override
+  Future<void> setPrimaryColor(int colorValue) async {
+    await _dataSource.setPrimaryColorValue(colorValue);
   }
 }

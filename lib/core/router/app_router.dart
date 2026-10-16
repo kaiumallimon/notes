@@ -24,10 +24,16 @@ abstract final class AppRouter {
     navigatorKey: rootNavigatorKey,
     initialLocation: AppRoutes.notes,
     routes: [
-      // Persistent Shell Route hosting Bottom Navigation Bar with 2 tabs: Notes and Tasks
-      StatefulShellRoute.indexedStack(
+      // Persistent Shell Route hosting Bottom Navigation Bar with linear PageView transition
+      StatefulShellRoute(
         builder: (context, state, navigationShell) {
           return AppNavigationShell(navigationShell: navigationShell);
+        },
+        navigatorContainerBuilder: (context, navigationShell, children) {
+          return AnimatedBranchContainer(
+            currentIndex: navigationShell.currentIndex,
+            children: children,
+          );
         },
         branches: [
           // Tab 0: Notes
@@ -36,17 +42,8 @@ abstract final class AppRouter {
               GoRoute(
                 path: AppRoutes.notes,
                 name: AppRoutes.notesName,
-                pageBuilder: (context, state) => CustomTransitionPage(
-                  key: state.pageKey,
-                  child: const NotesHomeScreen(),
-                  transitionDuration: AppMotion.shortTransition,
-                  transitionsBuilder: (context, animation, secondaryAnimation, child) {
-                    return FadeThroughTransition(
-                      animation: animation,
-                      secondaryAnimation: secondaryAnimation,
-                      child: child,
-                    );
-                  },
+                pageBuilder: (context, state) => const NoTransitionPage(
+                  child: NotesHomeScreen(),
                 ),
               ),
             ],
@@ -58,17 +55,8 @@ abstract final class AppRouter {
               GoRoute(
                 path: AppRoutes.tasks,
                 name: AppRoutes.tasksName,
-                pageBuilder: (context, state) => CustomTransitionPage(
-                  key: state.pageKey,
-                  child: const TasksScreen(),
-                  transitionDuration: AppMotion.shortTransition,
-                  transitionsBuilder: (context, animation, secondaryAnimation, child) {
-                    return FadeThroughTransition(
-                      animation: animation,
-                      secondaryAnimation: secondaryAnimation,
-                      child: child,
-                    );
-                  },
+                pageBuilder: (context, state) => const NoTransitionPage(
+                  child: TasksScreen(),
                 ),
               ),
             ],
@@ -177,4 +165,56 @@ abstract final class AppRouter {
       ),
     ],
   );
+}
+
+/// Smooth M3 linear PageView branch container for bottom navigation
+class AnimatedBranchContainer extends StatefulWidget {
+  final int currentIndex;
+  final List<Widget> children;
+
+  const AnimatedBranchContainer({
+    super.key,
+    required this.currentIndex,
+    required this.children,
+  });
+
+  @override
+  State<AnimatedBranchContainer> createState() => _AnimatedBranchContainerState();
+}
+
+class _AnimatedBranchContainerState extends State<AnimatedBranchContainer> {
+  late final PageController _pageController;
+
+  @override
+  void initState() {
+    super.initState();
+    _pageController = PageController(initialPage: widget.currentIndex);
+  }
+
+  @override
+  void didUpdateWidget(covariant AnimatedBranchContainer oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.currentIndex != oldWidget.currentIndex) {
+      _pageController.animateToPage(
+        widget.currentIndex,
+        duration: AppMotion.standardTransition,
+        curve: AppMotion.emphasized,
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PageView(
+      controller: _pageController,
+      physics: const NeverScrollableScrollPhysics(),
+      children: widget.children,
+    );
+  }
 }

@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/strings/app_strings.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/utils/app_haptics.dart';
 
 class ColorPickerBottomSheet extends StatelessWidget {
   final int selectedColorIndex;
@@ -66,6 +66,7 @@ class ColorPickerBottomSheet extends StatelessWidget {
 
                   return InkWell(
                     onTap: () {
+                      AppHaptics.selectionClick();
                       onColorSelected(preset.id);
                       Navigator.pop(context);
                     },
@@ -87,7 +88,7 @@ class ColorPickerBottomSheet extends StatelessWidget {
                       ),
                       child: isSelected
                           ? Icon(
-                              LucideIcons.check,
+                              Icons.check_rounded,
                               size: AppDimensions.iconSmall,
                               color: colorScheme.primary,
                             )

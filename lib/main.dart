@@ -52,10 +52,12 @@ class NotesApp extends StatelessWidget {
             theme: AppTheme.light(
               dynamicScheme: dynamicColors.lightDynamic,
               enableDynamic: settings.useDynamicColor,
+              primaryColor: settings.primaryColor,
             ),
             darkTheme: AppTheme.dark(
               dynamicScheme: dynamicColors.darkDynamic,
               enableDynamic: settings.useDynamicColor,
+              primaryColor: settings.primaryColor,
             ),
             routerConfig: AppRouter.router,
           );

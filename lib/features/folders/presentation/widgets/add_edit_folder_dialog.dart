@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_radius.dart';
 import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/strings/app_strings.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/utils/app_haptics.dart';
 import '../../domain/entities/folder_entity.dart';
 
 class AddEditFolderDialog extends StatefulWidget {
@@ -105,7 +105,10 @@ class _AddEditFolderDialogState extends State<AddEditFolderDialog> {
                         : preset.resolve(theme.brightness);
 
                     return GestureDetector(
-                      onTap: () => setState(() => _selectedColorIndex = index),
+                      onTap: () {
+                        AppHaptics.selectionClick();
+                        setState(() => _selectedColorIndex = index);
+                      },
                       child: Container(
                         width: AppDimensions.colorPickerItemSize,
                         height: AppDimensions.colorPickerItemSize,
@@ -122,7 +125,7 @@ class _AddEditFolderDialogState extends State<AddEditFolderDialog> {
                         child: isSelected
                             ? Center(
                                 child: Icon(
-                                  LucideIcons.check,
+                                  Icons.check_rounded,
                                   size: AppDimensions.iconSmall,
                                   color: index == 0 ? colorScheme.onPrimary : colorScheme.onSurface,
                                 ),

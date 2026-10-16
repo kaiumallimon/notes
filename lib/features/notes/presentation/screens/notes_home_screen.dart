@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../core/constants/app_dimensions.dart';
@@ -8,8 +7,8 @@ import '../../../../core/constants/app_radius.dart';
 import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/strings/app_strings.dart';
-import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/motion_physics.dart';
+import '../../../../core/utils/app_haptics.dart';
 import '../../../folders/presentation/providers/folders_provider.dart';
 import '../../../settings/presentation/providers/settings_provider.dart';
 import '../providers/notes_provider.dart';
@@ -76,14 +75,20 @@ class _NotesHomeScreenState extends State<NotesHomeScreen> {
             scrolledUnderElevation: 2,
             actions: [
               IconButton(
-                icon: const Icon(LucideIcons.folder, size: AppDimensions.iconStandard),
+                icon: const Icon(Icons.folder_outlined, size: AppDimensions.iconStandard),
                 tooltip: AppStrings.tooltipFolders,
-                onPressed: () => context.push(AppRoutes.folders),
+                onPressed: () {
+                  AppHaptics.selectionClick();
+                  context.push(AppRoutes.folders);
+                },
               ),
               IconButton(
-                icon: const Icon(LucideIcons.settings, size: AppDimensions.iconStandard),
+                icon: const Icon(Icons.settings_outlined, size: AppDimensions.iconStandard),
                 tooltip: AppStrings.tooltipSettings,
-                onPressed: () => context.push(AppRoutes.settings),
+                onPressed: () {
+                  AppHaptics.selectionClick();
+                  context.push(AppRoutes.settings);
+                },
               ),
               AppSpacing.gapW8,
             ],
@@ -102,7 +107,7 @@ class _NotesHomeScreenState extends State<NotesHomeScreen> {
             ),
           ),
 
-          // 2. Top Controls: Search Bar, Active Folder Chip, Segmented Filter & Tags
+          // 2. Top Controls: Search Bar, Segmented Filter Chips & Tags
           SliverToBoxAdapter(
             child: Padding(
               padding: AppSpacing.paddingScreenHorizontal,
@@ -124,15 +129,16 @@ class _NotesHomeScreenState extends State<NotesHomeScreen> {
                         color: colorScheme.outline,
                       ),
                       prefixIcon: Icon(
-                        LucideIcons.search,
+                        Icons.search_rounded,
                         size: AppDimensions.iconSmall,
                         color: colorScheme.onSurfaceVariant,
                       ),
                       suffixIcon: _searchController.text.isNotEmpty
                           ? IconButton(
-                              icon: const Icon(LucideIcons.x, size: AppDimensions.iconSmall),
+                              icon: const Icon(Icons.close_rounded, size: AppDimensions.iconSmall),
                               tooltip: AppStrings.actionClear,
                               onPressed: () {
+                                AppHaptics.selectionClick();
                                 _searchController.clear();
                                 notesProvider.setSearchQuery('');
                               },
@@ -163,39 +169,84 @@ class _NotesHomeScreenState extends State<NotesHomeScreen> {
                     ),
                   ),
 
-                  // Compact Horizontal Folder Selector
+                  // M3 Themed Scrollable Filter Chips (matching the segmented button theme)
                   if (folders.isNotEmpty) ...[
                     AppSpacing.gapH8,
                     SizedBox(
-                      height: 34.0,
+                      height: 38.0,
                       child: ListView.separated(
                         scrollDirection: Axis.horizontal,
-                        itemCount: folders.length,
+                        itemCount: folders.length + 1, // First item is "All"
                         separatorBuilder: (_, _) => AppSpacing.gapW8,
                         itemBuilder: (context, index) {
-                          final folder = folders[index];
+                          if (index == 0) {
+                            // "All" chip
+                            final isAllSelected = selectedFolderId == null;
+                            return Material(
+                              color: isAllSelected
+                                  ? colorScheme.primary
+                                  : colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+                              borderRadius: AppRadius.radiusFull,
+                              child: InkWell(
+                                borderRadius: AppRadius.radiusFull,
+                                onTap: () {
+                                  AppHaptics.selectionClick();
+                                  notesProvider.setSelectedFolder(null);
+                                  foldersProvider.selectFolder(null);
+                                },
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: AppSpacing.space3,
+                                  ),
+                                  alignment: Alignment.center,
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        Icons.grid_view_rounded,
+                                        size: AppDimensions.iconSmall,
+                                        color: isAllSelected
+                                            ? colorScheme.onPrimary
+                                            : colorScheme.onSurfaceVariant,
+                                      ),
+                                      AppSpacing.gapW8,
+                                      Text(
+                                        AppStrings.filterAll,
+                                        style: theme.textTheme.labelMedium?.copyWith(
+                                          color: isAllSelected
+                                              ? colorScheme.onPrimary
+                                              : colorScheme.onSurfaceVariant,
+                                          fontWeight: isAllSelected
+                                              ? FontWeight.bold
+                                              : FontWeight.w500,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            );
+                          }
+
+                          final folder = folders[index - 1];
                           final isSelected = selectedFolderId == folder.id;
                           final noteCount = notesProvider.getNoteCountInFolder(folder.id);
-                          final folderColor = folder.colorIndex > 0 &&
-                                  folder.colorIndex < AppColors.noteColorPresets.length
-                              ? AppColors.noteColorPresets[folder.colorIndex]
-                                  .resolve(theme.brightness)
-                              : colorScheme.primary;
 
                           return Material(
                             color: isSelected
                                 ? colorScheme.primary
-                                : colorScheme.surfaceContainerHigh,
+                                : colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
                             borderRadius: AppRadius.radiusFull,
                             child: InkWell(
                               borderRadius: AppRadius.radiusFull,
                               onTap: () {
+                                AppHaptics.selectionClick();
                                 if (isSelected) {
-                                  // Clicking selected folder unselects it and returns back to all
+                                  // Unselect back to all
                                   notesProvider.setSelectedFolder(null);
                                   foldersProvider.selectFolder(null);
                                 } else {
-                                  // Select this folder
+                                  // Select folder
                                   notesProvider.setSelectedFolder(folder.id);
                                   foldersProvider.selectFolder(folder.id);
                                 }
@@ -204,25 +255,18 @@ class _NotesHomeScreenState extends State<NotesHomeScreen> {
                                 padding: const EdgeInsets.symmetric(
                                   horizontal: AppSpacing.space3,
                                 ),
-                                decoration: BoxDecoration(
-                                  borderRadius: AppRadius.radiusFull,
-                                  border: Border.all(
-                                    color: isSelected
-                                        ? colorScheme.primary
-                                        : colorScheme.outlineVariant
-                                            .withValues(alpha: 0.3),
-                                    width: 1,
-                                  ),
-                                ),
+                                alignment: Alignment.center,
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     Icon(
-                                      LucideIcons.folder,
+                                      isSelected
+                                          ? Icons.folder_rounded
+                                          : Icons.folder_outlined,
                                       size: AppDimensions.iconSmall,
                                       color: isSelected
                                           ? colorScheme.onPrimary
-                                          : folderColor,
+                                          : colorScheme.onSurfaceVariant,
                                     ),
                                     AppSpacing.gapW8,
                                     Text(
@@ -230,7 +274,7 @@ class _NotesHomeScreenState extends State<NotesHomeScreen> {
                                       style: theme.textTheme.labelMedium?.copyWith(
                                         color: isSelected
                                             ? colorScheme.onPrimary
-                                            : colorScheme.onSurface,
+                                            : colorScheme.onSurfaceVariant,
                                         fontWeight: isSelected
                                             ? FontWeight.bold
                                             : FontWeight.w500,
@@ -245,17 +289,13 @@ class _NotesHomeScreenState extends State<NotesHomeScreen> {
                                         ),
                                         decoration: BoxDecoration(
                                           color: isSelected
-                                              ? colorScheme.onPrimary
-                                                  .withValues(alpha: 0.25)
-                                              : colorScheme
-                                                  .surfaceContainerHighest,
-                                          borderRadius:
-                                              BorderRadius.circular(10),
+                                              ? colorScheme.onPrimary.withValues(alpha: 0.25)
+                                              : colorScheme.surfaceContainerHighest,
+                                          borderRadius: BorderRadius.circular(10),
                                         ),
                                         child: Text(
                                           '$noteCount',
-                                          style: theme.textTheme.labelSmall
-                                              ?.copyWith(
+                                          style: theme.textTheme.labelSmall?.copyWith(
                                             fontSize: 10,
                                             color: isSelected
                                                 ? colorScheme.onPrimary
@@ -281,7 +321,10 @@ class _NotesHomeScreenState extends State<NotesHomeScreen> {
                     NoteFilterChips(
                       tags: notesProvider.allTags,
                       selectedTag: notesProvider.selectedTag,
-                      onTagSelected: notesProvider.setSelectedTag,
+                      onTagSelected: (tag) {
+                        AppHaptics.selectionClick();
+                        notesProvider.setSelectedTag(tag);
+                      },
                     ),
                   ],
 
@@ -300,12 +343,15 @@ class _NotesHomeScreenState extends State<NotesHomeScreen> {
             SliverFillRemaining(
               hasScrollBody: false,
               child: EmptyNotesView(
-                icon: LucideIcons.fileText,
+                icon: Icons.notes_rounded,
                 title: AppStrings.emptyNotesTitle,
                 subtitle: AppStrings.emptyNotesSubtitle,
                 action: FilledButton.icon(
-                  onPressed: () => context.push(AppRoutes.editor),
-                  icon: const Icon(LucideIcons.plus, size: AppDimensions.iconSmall),
+                  onPressed: () {
+                    AppHaptics.lightImpact();
+                    context.push(AppRoutes.editor);
+                  },
+                  icon: const Icon(Icons.add_rounded, size: AppDimensions.iconSmall),
                   label: const Text(AppStrings.titleNewNote),
                 ),
               ),
@@ -317,7 +363,10 @@ class _NotesHomeScreenState extends State<NotesHomeScreen> {
               otherNotes: otherNotes,
               isGridView: settingsProvider.isGridView,
               onNoteTap: (note) => context.push(AppRoutes.editor, extra: note),
-              onPinTap: notesProvider.togglePin,
+              onPinTap: (id) {
+                AppHaptics.lightImpact();
+                notesProvider.togglePin(id);
+              },
             ),
         ],
       ),

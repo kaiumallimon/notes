@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../core/constants/app_dimensions.dart';
@@ -7,6 +6,7 @@ import '../../../../core/constants/app_radius.dart';
 import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/strings/app_strings.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/utils/app_haptics.dart';
 import '../../../../core/utils/date_formatter.dart';
 import '../../../folders/presentation/providers/folders_provider.dart';
 import '../../domain/entities/note_entity.dart';
@@ -37,8 +37,31 @@ class NoteCard extends StatelessWidget {
         ? colorScheme.surfaceContainerLow
         : preset.resolve(brightness);
 
-    final titleText = note.title.trim().isNotEmpty ? note.title : AppStrings.untitled;
-    final contentText = note.content.trim().isNotEmpty ? note.content : '';
+    // Title and body resolution:
+    // If no title is provided, use the first line of the content as title (with ellipsis to prevent overflow).
+    // If the note content is multilined then first line is title ellipsised and others as content.
+    // If single line then it is title and in body "No Text".
+    final String displayTitle;
+    final String displayContent;
+
+    if (note.title.trim().isNotEmpty) {
+      displayTitle = note.title.trim();
+      displayContent = note.content.trim().isNotEmpty ? note.content.trim() : 'No Text';
+    } else {
+      final rawLines = note.content.split('\n');
+      final lines = rawLines.map((l) => l.trim()).where((l) => l.isNotEmpty).toList();
+
+      if (lines.isEmpty) {
+        displayTitle = AppStrings.untitled;
+        displayContent = 'No Text';
+      } else if (lines.length == 1) {
+        displayTitle = lines.first;
+        displayContent = 'No Text';
+      } else {
+        displayTitle = lines.first;
+        displayContent = lines.sublist(1).join('\n');
+      }
+    }
 
     // Folder badge name (if assigned)
     String? folderName;
@@ -69,8 +92,16 @@ class NoteCard extends StatelessWidget {
           ),
         ),
         child: InkWell(
-          onTap: onTap,
-          onLongPress: onLongPress,
+          onTap: () {
+            AppHaptics.lightImpact();
+            onTap();
+          },
+          onLongPress: onLongPress != null
+              ? () {
+                  AppHaptics.mediumImpact();
+                  onLongPress!();
+                }
+              : null,
           borderRadius: AppRadius.radiusCard,
           child: Padding(
             padding: AppSpacing.paddingCard,
@@ -84,24 +115,27 @@ class NoteCard extends StatelessWidget {
                   children: [
                     Expanded(
                       child: Text(
-                        titleText,
+                        displayTitle,
                         style: theme.textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.bold,
                           fontSize: 18.0,
                           color: colorScheme.onSurface,
                         ),
-                        maxLines: 2,
+                        maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
                     if (note.isPinned)
                       IconButton(
                         icon: Icon(
-                          LucideIcons.pin,
+                          Icons.push_pin_rounded,
                           size: AppDimensions.iconSmall,
                           color: colorScheme.primary,
                         ),
-                        onPressed: onPinTap,
+                        onPressed: () {
+                          AppHaptics.lightImpact();
+                          onPinTap?.call();
+                        },
                         visualDensity: VisualDensity.compact,
                         tooltip: AppStrings.tooltipPin,
                         padding: EdgeInsets.zero,
@@ -113,13 +147,18 @@ class NoteCard extends StatelessWidget {
                   ],
                 ),
 
-                if (contentText.isNotEmpty) ...[
+                if (displayContent.isNotEmpty) ...[
                   AppSpacing.gapH8,
                   Flexible(
                     child: Text(
-                      contentText,
+                      displayContent,
                       style: theme.textTheme.bodyMedium?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
+                        color: displayContent == 'No Text'
+                            ? colorScheme.outline
+                            : colorScheme.onSurfaceVariant,
+                        fontStyle: displayContent == 'No Text'
+                            ? FontStyle.italic
+                            : FontStyle.normal,
                         height: 1.4,
                       ),
                       maxLines: 8,
@@ -146,7 +185,7 @@ class NoteCard extends StatelessWidget {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Icon(
-                                LucideIcons.folder,
+                                Icons.folder_rounded,
                                 size: AppDimensions.iconSmall * 0.7,
                                 color: colorScheme.onPrimaryContainer,
                               ),
@@ -182,9 +221,9 @@ class NoteCard extends StatelessWidget {
 
                 AppSpacing.gapH8,
 
-                // Timestamp footer
+                // Relative Timestamp footer (e.g. "Just now", "5 mins ago", "Yesterday 9:24 PM")
                 Text(
-                  DateFormatter.formatNoteDate(note.updatedAt),
+                  DateFormatter.formatRelativeTime(note.updatedAt),
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: colorScheme.outline,
                   ),

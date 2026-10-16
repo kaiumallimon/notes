@@ -1,14 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:provider/provider.dart';
-
 import '../../../../core/constants/app_dimensions.dart';
 import '../../../../core/constants/app_radius.dart';
 import '../../../../core/constants/app_spacing.dart';
 import '../../../../core/di/service_locator.dart';
 import '../../../../core/strings/app_strings.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/utils/app_haptics.dart';
 import '../../../../core/utils/date_formatter.dart';
 import '../../domain/entities/note_entity.dart';
 import '../providers/note_editor_provider.dart';
@@ -105,20 +104,22 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
               ),
               AppSpacing.gapH8,
               ListTile(
-                leading: const Icon(LucideIcons.folderX),
+                leading: const Icon(Icons.folder_off_outlined),
                 title: const Text('None (Unassigned)'),
-                trailing: editor.folderId == null ? const Icon(LucideIcons.check) : null,
+                trailing: editor.folderId == null ? const Icon(Icons.check_rounded) : null,
                 onTap: () {
+                  AppHaptics.selectionClick();
                   editor.setFolderId(null);
                   Navigator.pop(sheetContext);
                 },
               ),
               for (final folder in folders)
                 ListTile(
-                  leading: const Icon(LucideIcons.folder),
+                  leading: const Icon(Icons.folder_outlined),
                   title: Text(folder.name),
-                  trailing: editor.folderId == folder.id ? const Icon(LucideIcons.check) : null,
+                  trailing: editor.folderId == folder.id ? const Icon(Icons.check_rounded) : null,
                   onTap: () {
+                    AppHaptics.selectionClick();
                     editor.setFolderId(folder.id);
                     Navigator.pop(sheetContext);
                   },
@@ -159,32 +160,38 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                 backgroundColor: backgroundColor,
                 elevation: 0,
                 leading: IconButton(
-                  icon: const Icon(LucideIcons.arrowLeft, size: AppDimensions.iconStandard),
+                  icon: const Icon(Icons.arrow_back_rounded, size: AppDimensions.iconStandard),
                   tooltip: AppStrings.tooltipBack,
                   onPressed: _handleSaveAndExit,
                 ),
                 actions: [
                   IconButton(
                     icon: Icon(
-                      LucideIcons.pin,
+                      editor.isPinned ? Icons.push_pin_rounded : Icons.push_pin_outlined,
                       size: AppDimensions.iconStandard,
                       color: editor.isPinned ? colorScheme.primary : colorScheme.onSurfaceVariant,
                     ),
                     tooltip: AppStrings.tooltipPin,
-                    onPressed: editor.togglePin,
+                    onPressed: () {
+                      AppHaptics.lightImpact();
+                      editor.togglePin();
+                    },
                   ),
                   IconButton(
-                    icon: const Icon(LucideIcons.palette, size: AppDimensions.iconStandard),
+                    icon: const Icon(Icons.palette_outlined, size: AppDimensions.iconStandard),
                     tooltip: AppStrings.tooltipColorPicker,
-                    onPressed: () => ColorPickerBottomSheet.show(
-                      context: context,
-                      selectedColorIndex: editor.colorIndex,
-                      onColorSelected: editor.setColorIndex,
-                    ),
+                    onPressed: () {
+                      AppHaptics.selectionClick();
+                      ColorPickerBottomSheet.show(
+                        context: context,
+                        selectedColorIndex: editor.colorIndex,
+                        onColorSelected: editor.setColorIndex,
+                      );
+                    },
                   ),
                   PopupMenuButton<String>(
                     icon: const Icon(
-                      LucideIcons.ellipsisVertical,
+                      Icons.more_vert_rounded,
                       size: AppDimensions.iconStandard,
                     ),
                     tooltip: AppStrings.tooltipMore,
@@ -197,6 +204,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                     color: colorScheme.surfaceContainerHigh,
                     elevation: 2,
                     onSelected: (value) {
+                      AppHaptics.selectionClick();
                       switch (value) {
                         case 'folder':
                           _showFolderPicker(context, editor);
@@ -227,7 +235,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                           child: Row(
                             children: [
                               Icon(
-                                LucideIcons.folder,
+                                Icons.folder_outlined,
                                 size: AppDimensions.iconSmall,
                                 color: editor.folderId != null
                                     ? colorScheme.primary
@@ -253,8 +261,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                             children: [
                               Icon(
                                 editor.isArchived
-                                    ? LucideIcons.archiveRestore
-                                    : LucideIcons.archive,
+                                    ? Icons.unarchive_outlined
+                                    : Icons.archive_outlined,
                                 size: AppDimensions.iconSmall,
                                 color: editor.isArchived
                                     ? colorScheme.primary
@@ -278,7 +286,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                             child: Row(
                               children: [
                                 Icon(
-                                  LucideIcons.trash2,
+                                  Icons.delete_outline_rounded,
                                   size: AppDimensions.iconSmall,
                                   color: colorScheme.error,
                                 ),

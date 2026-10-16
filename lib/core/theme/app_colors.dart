@@ -6,6 +6,18 @@ abstract final class AppColors {
   // Golden Seed Color
   static const Color seedColor = Color(0xFF8A5A00);
 
+  // Static Primary Colors for User Selection (when dynamic wallpaper color is disabled)
+  static const List<Color> customPrimaryColors = [
+    Color(0xFF8A5A00), // Golden Amber (Default)
+    Color(0xFF1A73E8), // Google Blue
+    Color(0xFF6750A4), // Material 3 Purple
+    Color(0xFF00875A), // Emerald Green
+    Color(0xFFE37400), // Warm Orange
+    Color(0xFFD93025), // Crimson Red
+    Color(0xFF00796B), // Deep Teal
+    Color(0xFFD81B60), // Rose Pink
+  ];
+
   // Light Golden Palette tokens
   static const Color lightPrimary = Color(0xFF8A5A00);
   static const Color lightOnPrimary = Color(0xFFFFFFFF);
