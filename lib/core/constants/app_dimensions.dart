@@ -36,7 +36,8 @@ abstract final class AppDimensions {
   static const double cardMaxHeight = 280.0;
   static const double sliverAppBarExpandedHeight = 120.0;
 
-  // Dialogs & Sheets
+  // Menus, Dialogs & Sheets
+  static const double popupMenuMinWidth = 180.0;
   static const double dialogMaxWidth = 560.0;
   static const double bottomSheetGrabberWidth = 32.0;
   static const double bottomSheetGrabberHeight = 4.0;

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:notes/core/widgets/app_more_menu.dart';
 import 'package:notes/core/widgets/app_segmented_button.dart';
 import 'package:notes/core/constants/app_dimensions.dart';
@@ -433,6 +434,16 @@ void main() {
 
       expect(find.text(AppStrings.titleArchive), findsOneWidget);
       expect(find.text(AppStrings.titleSettings), findsOneWidget);
+
+      final icons = tester.widgetList<Icon>(find.byType(Icon));
+      expect(
+        icons.any((icon) => icon.icon == LucideIcons.archive && icon.size == AppDimensions.iconSmall),
+        isTrue,
+      );
+      expect(
+        icons.any((icon) => icon.icon == LucideIcons.settings && icon.size == AppDimensions.iconSmall),
+        isTrue,
+      );
     });
   });
 

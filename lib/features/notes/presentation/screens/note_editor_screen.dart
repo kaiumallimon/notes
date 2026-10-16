@@ -91,9 +91,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
 
     showModalBottomSheet(
       context: context,
-      shape: const RoundedRectangleBorder(
-        borderRadius: AppRadius.radiusBottomSheet,
-      ),
+      shape: const RoundedRectangleBorder(borderRadius: AppRadius.radiusBottomSheet),
       builder: (sheetContext) {
         return SafeArea(
           child: Column(
@@ -102,9 +100,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
               AppSpacing.gapH12,
               Text(
                 AppStrings.titleFolders,
-                style: Theme.of(sheetContext).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
+                style: Theme.of(sheetContext).textTheme.titleMedium
+                    ?.copyWith(fontWeight: FontWeight.bold),
               ),
               AppSpacing.gapH8,
               ListTile(
@@ -144,8 +141,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           final colorScheme = theme.colorScheme;
           final brightness = theme.brightness;
 
-          final colorPreset = AppColors.noteColorPresets[
-              editor.colorIndex.clamp(0, AppColors.noteColorPresets.length - 1)];
+          final colorPreset = AppColors
+              .noteColorPresets[editor.colorIndex.clamp(0, AppColors.noteColorPresets.length - 1)];
           final backgroundColor = colorPreset.id == 0
               ? colorScheme.surface
               : colorPreset.resolve(brightness);
@@ -186,10 +183,16 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                     ),
                   ),
                   PopupMenuButton<String>(
-                    icon: const Icon(LucideIcons.ellipsisVertical, size: AppDimensions.iconStandard),
+                    icon: const Icon(
+                      LucideIcons.ellipsisVertical,
+                      size: AppDimensions.iconStandard,
+                    ),
                     tooltip: AppStrings.tooltipMore,
-                    shape: const RoundedRectangleBorder(
-                      borderRadius: AppRadius.radiusMd,
+                    shape: const RoundedRectangleBorder(borderRadius: AppRadius.radiusMd),
+                    clipBehavior: Clip.antiAlias,
+                    menuPadding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(
+                      minWidth: AppDimensions.popupMenuMinWidth,
                     ),
                     color: colorScheme.surfaceContainerHigh,
                     elevation: 2,
@@ -211,7 +214,9 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                       if (editor.folderId != null) {
                         final foldersProvider = context.read<FoldersProvider>();
                         try {
-                          final f = foldersProvider.folders.firstWhere((x) => x.id == editor.folderId);
+                          final f = foldersProvider.folders.firstWhere(
+                            (x) => x.id == editor.folderId,
+                          );
                           folderLabel = '${AppStrings.titleFolders}: ${f.name}';
                         } catch (_) {}
                       }
@@ -223,8 +228,10 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                             children: [
                               Icon(
                                 LucideIcons.folder,
-                                size: AppDimensions.iconStandard,
-                                color: editor.folderId != null ? colorScheme.primary : colorScheme.onSurfaceVariant,
+                                size: AppDimensions.iconSmall,
+                                color: editor.folderId != null
+                                    ? colorScheme.primary
+                                    : colorScheme.onSurfaceVariant,
                               ),
                               AppSpacing.gapW12,
                               Expanded(
@@ -245,13 +252,19 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                           child: Row(
                             children: [
                               Icon(
-                                editor.isArchived ? LucideIcons.archiveRestore : LucideIcons.archive,
-                                size: AppDimensions.iconStandard,
-                                color: editor.isArchived ? colorScheme.primary : colorScheme.onSurfaceVariant,
+                                editor.isArchived
+                                    ? LucideIcons.archiveRestore
+                                    : LucideIcons.archive,
+                                size: AppDimensions.iconSmall,
+                                color: editor.isArchived
+                                    ? colorScheme.primary
+                                    : colorScheme.onSurfaceVariant,
                               ),
                               AppSpacing.gapW12,
                               Text(
-                                editor.isArchived ? AppStrings.actionUnarchive : AppStrings.actionArchive,
+                                editor.isArchived
+                                    ? AppStrings.actionUnarchive
+                                    : AppStrings.actionArchive,
                                 style: theme.textTheme.bodyMedium?.copyWith(
                                   color: colorScheme.onSurface,
                                 ),
@@ -266,7 +279,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                               children: [
                                 Icon(
                                   LucideIcons.trash2,
-                                  size: AppDimensions.iconStandard,
+                                  size: AppDimensions.iconSmall,
                                   color: colorScheme.error,
                                 ),
                                 AppSpacing.gapW12,
@@ -316,10 +329,35 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                       AppSpacing.gapH8,
 
                       // Time and character count: October 15 9:24 PM | 8 characters
-                      Text(
-                        '${DateFormatter.formatDetailDateTime(editor.updatedAt)} | ${editor.content.length} ${editor.content.length == 1 ? 'character' : 'characters'}',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: colorScheme.outline,
+                      SizedBox(
+                        width: double.infinity,
+                        child: Row(
+                          children: [
+                            Text(
+                              DateFormatter.formatDetailDateTime(editor.updatedAt),
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: colorScheme.outline,
+                              ),
+                            ),
+
+                            AppSpacing.gapW12,
+                            Container(
+                              width: 4,
+                              height: 4,
+                              decoration: BoxDecoration(
+                                color: colorScheme.outline,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            AppSpacing.gapW12,
+
+                            Text(
+                              '${editor.content.length} ${editor.content.length == 1 ? 'character' : 'characters'}',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: colorScheme.outline,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                       AppSpacing.gapH16,

@@ -24,6 +24,11 @@ class AppMoreMenu extends StatelessWidget {
       shape: const RoundedRectangleBorder(
         borderRadius: AppRadius.radiusMd,
       ),
+      clipBehavior: Clip.antiAlias,
+      menuPadding: EdgeInsets.zero,
+      constraints: const BoxConstraints(
+        minWidth: AppDimensions.popupMenuMinWidth,
+      ),
       color: colorScheme.surfaceContainerHigh,
       elevation: 2,
       onSelected: (value) {
@@ -43,7 +48,7 @@ class AppMoreMenu extends StatelessWidget {
             children: [
               Icon(
                 LucideIcons.archive,
-                size: AppDimensions.iconStandard,
+                size: AppDimensions.iconSmall,
                 color: colorScheme.onSurfaceVariant,
               ),
               AppSpacing.gapW12,
@@ -62,7 +67,7 @@ class AppMoreMenu extends StatelessWidget {
             children: [
               Icon(
                 LucideIcons.settings,
-                size: AppDimensions.iconStandard,
+                size: AppDimensions.iconSmall,
                 color: colorScheme.onSurfaceVariant,
               ),
               AppSpacing.gapW12,

@@ -1,6 +1,7 @@
 import 'package:animations/animations.dart';
 import 'package:dynamic_color/dynamic_color.dart';
 import 'package:flutter/material.dart';
+
 import '../constants/app_dimensions.dart';
 import '../constants/app_elevations.dart';
 import '../constants/app_radius.dart';
@@ -101,7 +102,7 @@ abstract final class AppTheme {
       colorScheme: scheme,
       scaffoldBackgroundColor: scheme.surface,
       textTheme: textTheme,
-      
+
       // Page Transitions with smooth M3 animations
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {
@@ -136,9 +137,7 @@ abstract final class AppTheme {
         color: scheme.surfaceContainerLow,
         margin: EdgeInsets.zero,
         clipBehavior: Clip.antiAlias,
-        shape: const RoundedRectangleBorder(
-          borderRadius: AppRadius.radiusCard,
-        ),
+        shape: const RoundedRectangleBorder(borderRadius: AppRadius.radiusCard),
       ),
 
       // Floating Action Button
@@ -148,9 +147,7 @@ abstract final class AppTheme {
         highlightElevation: AppElevations.level4,
         backgroundColor: scheme.primaryContainer,
         foregroundColor: scheme.onPrimaryContainer,
-        shape: const RoundedRectangleBorder(
-          borderRadius: AppRadius.radiusLg,
-        ),
+        shape: const RoundedRectangleBorder(borderRadius: AppRadius.radiusLg),
       ),
 
       // Navigation Bar
@@ -166,9 +163,7 @@ abstract final class AppTheme {
               fontWeight: FontWeight.w600,
             );
           }
-          return textTheme.labelMedium?.copyWith(
-            color: scheme.onSurfaceVariant,
-          );
+          return textTheme.labelMedium?.copyWith(color: scheme.onSurfaceVariant);
         }),
       ),
 
@@ -181,34 +176,26 @@ abstract final class AppTheme {
           color: scheme.onSurface,
           fontWeight: FontWeight.w600,
         ),
-        unselectedLabelTextStyle: textTheme.labelMedium?.copyWith(
-          color: scheme.onSurfaceVariant,
-        ),
+        unselectedLabelTextStyle: textTheme.labelMedium?.copyWith(color: scheme.onSurfaceVariant),
       ),
 
       // Dialog Theme
       dialogTheme: DialogThemeData(
         elevation: AppElevations.level3,
         backgroundColor: scheme.surfaceContainerHigh,
-        shape: const RoundedRectangleBorder(
-          borderRadius: AppRadius.radiusXl,
-        ),
+        shape: const RoundedRectangleBorder(borderRadius: AppRadius.radiusXl),
         titleTextStyle: textTheme.headlineSmall?.copyWith(
           color: scheme.onSurface,
           fontWeight: FontWeight.w600,
         ),
-        contentTextStyle: textTheme.bodyMedium?.copyWith(
-          color: scheme.onSurfaceVariant,
-        ),
+        contentTextStyle: textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
       ),
 
       // Bottom Sheet Theme
       bottomSheetTheme: BottomSheetThemeData(
         elevation: AppElevations.level1,
         backgroundColor: scheme.surfaceContainerLow,
-        shape: const RoundedRectangleBorder(
-          borderRadius: AppRadius.radiusBottomSheet,
-        ),
+        shape: const RoundedRectangleBorder(borderRadius: AppRadius.radiusBottomSheet),
         showDragHandle: true,
         dragHandleColor: scheme.outlineVariant,
         dragHandleSize: const Size(
@@ -231,27 +218,17 @@ abstract final class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: AppRadius.radiusMd,
-          borderSide: BorderSide(
-            color: scheme.primary,
-            width: AppDimensions.strokeMedium,
-          ),
+          borderSide: BorderSide(color: scheme.primary, width: AppDimensions.strokeMedium),
         ),
         contentPadding: AppSpacing.paddingCard,
-        hintStyle: textTheme.bodyLarge?.copyWith(
-          color: scheme.outline,
-        ),
+        hintStyle: textTheme.bodyLarge?.copyWith(color: scheme.outline),
       ),
 
       // Chip Theme
       chipTheme: ChipThemeData(
         elevation: AppElevations.level0,
-        shape: const RoundedRectangleBorder(
-          borderRadius: AppRadius.radiusFull,
-        ),
-        side: BorderSide(
-          color: scheme.outlineVariant,
-          width: AppDimensions.strokeThin,
-        ),
+        shape: const RoundedRectangleBorder(borderRadius: AppRadius.radiusFull),
+        side: BorderSide(color: scheme.outlineVariant, width: AppDimensions.strokeThin),
         labelStyle: textTheme.labelMedium,
       ),
 
@@ -262,21 +239,15 @@ abstract final class AppTheme {
         shape: const WidgetStatePropertyAll(
           RoundedRectangleBorder(borderRadius: AppRadius.radiusFull),
         ),
-        hintStyle: WidgetStatePropertyAll(
-          textTheme.bodyMedium?.copyWith(color: scheme.outline),
-        ),
+        hintStyle: WidgetStatePropertyAll(textTheme.bodyMedium?.copyWith(color: scheme.outline)),
       ),
 
       // SnackBar Theme
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
         backgroundColor: scheme.inverseSurface,
-        contentTextStyle: textTheme.bodyMedium?.copyWith(
-          color: scheme.onInverseSurface,
-        ),
-        shape: const RoundedRectangleBorder(
-          borderRadius: AppRadius.radiusSm,
-        ),
+        contentTextStyle: textTheme.bodyMedium?.copyWith(color: scheme.onInverseSurface),
+        shape: const RoundedRectangleBorder(borderRadius: AppRadius.radiusSm),
       ),
 
       // Divider Theme
@@ -284,6 +255,14 @@ abstract final class AppTheme {
         color: scheme.outlineVariant,
         thickness: AppDimensions.strokeThin,
         space: AppSpacing.space4,
+      ),
+
+      // Popup Menu Theme
+      popupMenuTheme: PopupMenuThemeData(
+        color: scheme.surfaceContainerHigh,
+        shape: const RoundedRectangleBorder(borderRadius: AppRadius.radiusMd),
+        elevation: AppElevations.level2,
+        menuPadding: EdgeInsets.zero,
       ),
     );
   }
