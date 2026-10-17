@@ -208,7 +208,18 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
 
     final uri = Uri.tryParse(url);
     if (uri != null) {
-      final launcher = widget.urlLauncher ?? ((u) => launchUrl(u, mode: LaunchMode.externalApplication));
+      final launcher = widget.urlLauncher ??
+          ((u) async {
+            try {
+              final launched = await launchUrl(u, mode: LaunchMode.externalApplication);
+              if (launched) return true;
+            } catch (_) {}
+            try {
+              final launched = await launchUrl(u, mode: LaunchMode.platformDefault);
+              if (launched) return true;
+            } catch (_) {}
+            return false;
+          });
       try {
         final launched = await launcher(uri);
         if (!launched && mounted) {
