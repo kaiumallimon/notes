@@ -2688,6 +2688,177 @@ void main() {
       await tester.pumpAndSettle();
     });
   });
+
+  group('NoteCard and NoteStaggeredGrid Corner Rounding Tests', () {
+    testWidgets('NoteCard computes correct rounded corners in a 4-item grid', (tester) async {
+      final note = NoteEntity(
+        id: 'n1',
+        title: 'Title',
+        content: 'Content',
+        createdAt: DateTime.now(),
+        updatedAt: DateTime.now(),
+      );
+
+      Future<BorderRadius> getCardRadius(int index, int total) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: NoteCard(
+                note: note,
+                index: index,
+                items: total,
+                onTap: () {},
+              ),
+            ),
+          ),
+        );
+        final card = tester.widget<Card>(find.byType(Card));
+        final shape = card.shape as RoundedRectangleBorder;
+        return shape.borderRadius as BorderRadius;
+      }
+
+      // 1st item (index 0 of 4) -> topLeft rounded only
+      final r0 = await getCardRadius(0, 4);
+      expect(r0.topLeft, const Radius.circular(AppRadius.card));
+      expect(r0.topRight, Radius.zero);
+      expect(r0.bottomLeft, Radius.zero);
+      expect(r0.bottomRight, Radius.zero);
+
+      // 2nd item (index 1 of 4) -> topRight rounded only
+      final r1 = await getCardRadius(1, 4);
+      expect(r1.topLeft, Radius.zero);
+      expect(r1.topRight, const Radius.circular(AppRadius.card));
+      expect(r1.bottomLeft, Radius.zero);
+      expect(r1.bottomRight, Radius.zero);
+
+      // 2nd last item (index 2 of 4) -> bottomLeft rounded only
+      final r2 = await getCardRadius(2, 4);
+      expect(r2.topLeft, Radius.zero);
+      expect(r2.topRight, Radius.zero);
+      expect(r2.bottomLeft, const Radius.circular(AppRadius.card));
+      expect(r2.bottomRight, Radius.zero);
+
+      // Last item (index 3 of 4) -> bottomRight rounded only
+      final r3 = await getCardRadius(3, 4);
+      expect(r3.topLeft, Radius.zero);
+      expect(r3.topRight, Radius.zero);
+      expect(r3.bottomLeft, Radius.zero);
+      expect(r3.bottomRight, const Radius.circular(AppRadius.card));
+    });
+
+    testWidgets('NoteCard computes correct rounded corners for 2 items and 1 item', (tester) async {
+      final note = NoteEntity(
+        id: 'n2',
+        title: 'Title 2',
+        content: 'Content 2',
+        createdAt: DateTime.now(),
+        updatedAt: DateTime.now(),
+      );
+
+      Future<BorderRadius> getCardRadius(int? index, int? total) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: NoteCard(
+                note: note,
+                index: index,
+                items: total,
+                onTap: () {},
+              ),
+            ),
+          ),
+        );
+        final card = tester.widget<Card>(find.byType(Card));
+        final shape = card.shape as RoundedRectangleBorder;
+        return shape.borderRadius as BorderRadius;
+      }
+
+      // 2 items: 1st item has left side rounded
+      final r0 = await getCardRadius(0, 2);
+      expect(r0.topLeft, const Radius.circular(AppRadius.card));
+      expect(r0.topRight, Radius.zero);
+      expect(r0.bottomLeft, const Radius.circular(AppRadius.card));
+      expect(r0.bottomRight, Radius.zero);
+
+      // 2 items: 2nd item has right side rounded
+      final r1 = await getCardRadius(1, 2);
+      expect(r1.topLeft, Radius.zero);
+      expect(r1.topRight, const Radius.circular(AppRadius.card));
+      expect(r1.bottomLeft, Radius.zero);
+      expect(r1.bottomRight, const Radius.circular(AppRadius.card));
+
+      // Single item: all corners rounded
+      final rSingle = await getCardRadius(0, 1);
+      expect(rSingle, AppRadius.radiusCard);
+
+      // Null index/items: all corners rounded
+      final rNull = await getCardRadius(null, null);
+      expect(rNull, AppRadius.radiusCard);
+    });
+
+    testWidgets('NoteStaggeredGrid renders 4 items with correct outer corner rounding', (tester) async {
+      final notes = List.generate(
+        4,
+        (i) => NoteEntity(
+          id: 'note-$i',
+          title: 'Note $i',
+          content: 'Content $i',
+          createdAt: DateTime.now(),
+          updatedAt: DateTime.now(),
+        ),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: NoteStaggeredGrid(
+              pinnedNotes: const [],
+              otherNotes: notes,
+              isGridView: true,
+              onNoteTap: (_) {},
+              onPinTap: (_) {},
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final cards = tester.widgetList<Card>(find.byType(Card)).toList();
+      expect(cards.length, 4);
+
+      // Card 0 (index 0 in notes, left column top)
+      final shape0 = cards[0].shape as RoundedRectangleBorder;
+      final r0 = shape0.borderRadius as BorderRadius;
+      expect(r0.topLeft, const Radius.circular(AppRadius.card));
+      expect(r0.topRight, Radius.zero);
+      expect(r0.bottomLeft, Radius.zero);
+      expect(r0.bottomRight, Radius.zero);
+
+      // Card 1 (index 2 in notes, left column bottom)
+      final shape1 = cards[1].shape as RoundedRectangleBorder;
+      final r1 = shape1.borderRadius as BorderRadius;
+      expect(r1.topLeft, Radius.zero);
+      expect(r1.topRight, Radius.zero);
+      expect(r1.bottomLeft, const Radius.circular(AppRadius.card));
+      expect(r1.bottomRight, Radius.zero);
+
+      // Card 2 (index 1 in notes, right column top)
+      final shape2 = cards[2].shape as RoundedRectangleBorder;
+      final r2 = shape2.borderRadius as BorderRadius;
+      expect(r2.topLeft, Radius.zero);
+      expect(r2.topRight, const Radius.circular(AppRadius.card));
+      expect(r2.bottomLeft, Radius.zero);
+      expect(r2.bottomRight, Radius.zero);
+
+      // Card 3 (index 3 in notes, right column bottom)
+      final shape3 = cards[3].shape as RoundedRectangleBorder;
+      final r3 = shape3.borderRadius as BorderRadius;
+      expect(r3.topLeft, Radius.zero);
+      expect(r3.topRight, Radius.zero);
+      expect(r3.bottomLeft, Radius.zero);
+      expect(r3.bottomRight, const Radius.circular(AppRadius.card));
+    });
+  });
 }
 
 class _FakeImagePicker extends ImagePicker {

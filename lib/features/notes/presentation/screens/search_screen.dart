@@ -146,8 +146,6 @@ class _SearchScreenState extends State<SearchScreen> {
                       itemBuilder: (context, index) {
                         final note = provider.results[index];
                         return NoteCard(
-                          index:index,
-                          items: provider.results.length,
                           note: note,
                           onTap: () async {
                             await context.push(AppRoutes.editor, extra: note);

@@ -98,6 +98,23 @@ class NoteCard extends StatelessWidget {
       }
     }
 
+    final BorderRadius cardBorderRadius;
+    if (index != null && items != null && items! > 1) {
+      final isTopLeft = index == 0;
+      final isTopRight = index == 1;
+      final isBottomLeft = (items! % 2 == 0) ? (index == items! - 2) : (index == items! - 1);
+      final isBottomRight = (items! % 2 == 0) ? (index == items! - 1) : (index == items! - 2);
+
+      cardBorderRadius = BorderRadius.only(
+        topLeft: isTopLeft ? const Radius.circular(AppRadius.card) : Radius.zero,
+        topRight: isTopRight ? const Radius.circular(AppRadius.card) : Radius.zero,
+        bottomLeft: isBottomLeft ? const Radius.circular(AppRadius.card) : Radius.zero,
+        bottomRight: isBottomRight ? const Radius.circular(AppRadius.card) : Radius.zero,
+      );
+    } else {
+      cardBorderRadius = AppRadius.radiusCard;
+    }
+
     return ConstrainedBox(
       constraints: const BoxConstraints(
         minHeight: AppDimensions.cardMinHeight,
@@ -109,24 +126,9 @@ class NoteCard extends StatelessWidget {
         margin: EdgeInsets.zero,
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
-  borderRadius: (index != null && items != null)
-      ? BorderRadius.only(
-          topLeft: index == 0
-              ? const Radius.circular(AppRadius.card)
-              : Radius.zero,
-          topRight: index == 1
-              ? const Radius.circular(AppRadius.card)
-              : Radius.zero,
-          bottomLeft: index == items! - 2
-              ? const Radius.circular(AppRadius.card)
-              : Radius.zero,
-          bottomRight: index == items! - 1
-              ? const Radius.circular(AppRadius.card)
-              : Radius.zero,
-        )
-      : AppRadius.radiusCard,
-  side: BorderSide.none,
-),
+          borderRadius: cardBorderRadius,
+          side: BorderSide.none,
+        ),
         child: Stack(
           children: [
             if (preset.isImageTheme) ...[
@@ -146,7 +148,7 @@ class NoteCard extends StatelessWidget {
                       onLongPress!();
                     }
                   : null,
-              borderRadius: AppRadius.radiusCard,
+              borderRadius: cardBorderRadius,
               child: Padding(
                 padding: AppSpacing.paddingCard,
                 child: Column(

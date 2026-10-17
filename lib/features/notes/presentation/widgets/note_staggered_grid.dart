@@ -141,13 +141,13 @@ class NoteStaggeredGrid extends StatelessWidget {
     }
 
     // 2-column dynamic height masonry layout
-    final leftNotes = <NoteEntity>[];
-    final rightNotes = <NoteEntity>[];
+    final leftItems = <({int index, NoteEntity note})>[];
+    final rightItems = <({int index, NoteEntity note})>[];
     for (int i = 0; i < notes.length; i++) {
       if (i % 2 == 0) {
-        leftNotes.add(notes[i]);
+        leftItems.add((index: i, note: notes[i]));
       } else {
-        rightNotes.add(notes[i]);
+        rightItems.add((index: i, note: notes[i]));
       }
     }
 
@@ -160,13 +160,13 @@ class NoteStaggeredGrid extends StatelessWidget {
             Expanded(
               child: Column(
                 children: [
-                  for (final note in leftNotes) ...[
+                  for (final item in leftItems) ...[
                     NoteCard(
-                      items: leftNotes.length,
-                      index: leftNotes.indexOf(note),
-                      note: note,
-                      onTap: () => onNoteTap(note),
-                      onPinTap: () => onPinTap(note.id),
+                      items: notes.length,
+                      index: item.index,
+                      note: item.note,
+                      onTap: () => onNoteTap(item.note),
+                      onPinTap: () => onPinTap(item.note.id),
                     ),
                     AppSpacing.gapH12,
                   ],
@@ -177,13 +177,13 @@ class NoteStaggeredGrid extends StatelessWidget {
             Expanded(
               child: Column(
                 children: [
-                  for (final note in rightNotes) ...[
+                  for (final item in rightItems) ...[
                     NoteCard(
-                      items: rightNotes.length,
-                      index: rightNotes.indexOf(note),
-                      note: note,
-                      onTap: () => onNoteTap(note),
-                      onPinTap: () => onPinTap(note.id),
+                      items: notes.length,
+                      index: item.index,
+                      note: item.note,
+                      onTap: () => onNoteTap(item.note),
+                      onPinTap: () => onPinTap(item.note.id),
                     ),
                     AppSpacing.gapH12,
                   ],
