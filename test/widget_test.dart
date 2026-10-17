@@ -2859,6 +2859,139 @@ void main() {
       expect(r3.bottomRight, const Radius.circular(AppRadius.card));
     });
   });
+
+  group('Folders 2-Per-Row Grid and Corner Design Tests', () {
+    testWidgets('FolderTile computes correct rounded corners in a 4-item grid', (tester) async {
+      final folder = FolderEntity(id: 'f-1', name: 'Work', createdAt: DateTime.now());
+
+      Future<BorderRadius> getFolderTileRadius(int index, int total) async {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: FolderTile(
+                folder: folder,
+                noteCount: 5,
+                isSelected: false,
+                isGrid: true,
+                index: index,
+                items: total,
+                onTap: () {},
+              ),
+            ),
+          ),
+        );
+        final card = tester.widget<Card>(find.byType(Card));
+        final shape = card.shape as RoundedRectangleBorder;
+        return shape.borderRadius as BorderRadius;
+      }
+
+      // 1st item (index 0 of 4) -> topLeft rounded only
+      final r0 = await getFolderTileRadius(0, 4);
+      expect(r0.topLeft, const Radius.circular(AppRadius.card));
+      expect(r0.topRight, Radius.zero);
+      expect(r0.bottomLeft, Radius.zero);
+      expect(r0.bottomRight, Radius.zero);
+
+      // 2nd item (index 1 of 4) -> topRight rounded only
+      final r1 = await getFolderTileRadius(1, 4);
+      expect(r1.topLeft, Radius.zero);
+      expect(r1.topRight, const Radius.circular(AppRadius.card));
+      expect(r1.bottomLeft, Radius.zero);
+      expect(r1.bottomRight, Radius.zero);
+
+      // 2nd last item (index 2 of 4) -> bottomLeft rounded only
+      final r2 = await getFolderTileRadius(2, 4);
+      expect(r2.topLeft, Radius.zero);
+      expect(r2.topRight, Radius.zero);
+      expect(r2.bottomLeft, const Radius.circular(AppRadius.card));
+      expect(r2.bottomRight, Radius.zero);
+
+      // Last item (index 3 of 4) -> bottomRight rounded only
+      final r3 = await getFolderTileRadius(3, 4);
+      expect(r3.topLeft, Radius.zero);
+      expect(r3.topRight, Radius.zero);
+      expect(r3.bottomLeft, Radius.zero);
+      expect(r3.bottomRight, const Radius.circular(AppRadius.card));
+    });
+
+    testWidgets('FoldersScreen renders custom folders in a 2-folder per row SliverGrid', (tester) async {
+      final fakeFolders = List.generate(
+        4,
+        (i) => FolderEntity(id: 'folder-$i', name: 'Folder $i', createdAt: DateTime.now()),
+      );
+      final foldersRepo = _FakeFolderRepository(fakeFolders);
+      final notesRepo = _FakeNoteRepository([]);
+
+      final foldersProvider = FoldersProvider(
+        GetFoldersUseCase(foldersRepo),
+        SaveFolderUseCase(foldersRepo),
+        DeleteFolderUseCase(foldersRepo),
+      );
+      final notesProvider = NotesProvider(
+        GetNotesUseCase(notesRepo),
+        SaveNoteUseCase(notesRepo),
+        DeleteNoteUseCase(notesRepo),
+        TogglePinUseCase(notesRepo),
+        ToggleArchiveUseCase(notesRepo),
+      );
+
+      await foldersProvider.loadFolders();
+      await notesProvider.loadNotes();
+
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<FoldersProvider>.value(value: foldersProvider),
+            ChangeNotifierProvider<NotesProvider>.value(value: notesProvider),
+          ],
+          child: const MaterialApp(
+            home: FoldersScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Verify SliverGrid is used for folders
+      expect(find.byType(SliverGrid), findsOneWidget);
+
+      final grid = tester.widget<SliverGrid>(find.byType(SliverGrid));
+      final delegate = grid.gridDelegate as SliverGridDelegateWithFixedCrossAxisCount;
+      expect(delegate.crossAxisCount, 2);
+
+      // 1 card for All Notes + 4 cards for folders = 5 cards total
+      final cards = tester.widgetList<Card>(find.byType(Card)).toList();
+      expect(cards.length, 5);
+
+      // The 4 folder cards in the grid (cards[1..4]):
+      final shape0 = cards[1].shape as RoundedRectangleBorder;
+      final r0 = shape0.borderRadius as BorderRadius;
+      expect(r0.topLeft, const Radius.circular(AppRadius.card));
+      expect(r0.topRight, Radius.zero);
+      expect(r0.bottomLeft, Radius.zero);
+      expect(r0.bottomRight, Radius.zero);
+
+      final shape1 = cards[2].shape as RoundedRectangleBorder;
+      final r1 = shape1.borderRadius as BorderRadius;
+      expect(r1.topLeft, Radius.zero);
+      expect(r1.topRight, const Radius.circular(AppRadius.card));
+      expect(r1.bottomLeft, Radius.zero);
+      expect(r1.bottomRight, Radius.zero);
+
+      final shape2 = cards[3].shape as RoundedRectangleBorder;
+      final r2 = shape2.borderRadius as BorderRadius;
+      expect(r2.topLeft, Radius.zero);
+      expect(r2.topRight, Radius.zero);
+      expect(r2.bottomLeft, const Radius.circular(AppRadius.card));
+      expect(r2.bottomRight, Radius.zero);
+
+      final shape3 = cards[4].shape as RoundedRectangleBorder;
+      final r3 = shape3.borderRadius as BorderRadius;
+      expect(r3.topLeft, Radius.zero);
+      expect(r3.topRight, Radius.zero);
+      expect(r3.bottomLeft, Radius.zero);
+      expect(r3.bottomRight, const Radius.circular(AppRadius.card));
+    });
+  });
 }
 
 class _FakeImagePicker extends ImagePicker {

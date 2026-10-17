@@ -317,28 +317,38 @@ class _FoldersScreenState extends State<FoldersScreen> {
               ),
               SliverPadding(
                 padding: AppSpacing.paddingScreenHorizontal,
-                sliver: SliverList.separated(
-                  itemCount: filteredFolders.length,
-                  separatorBuilder: (_, _) => AppSpacing.gapH8,
-                  itemBuilder: (context, index) {
-                    final folder = filteredFolders[index];
-                    final noteCount = notesProvider.getNoteCountInFolder(folder.id);
-                    final isSelected = selectedFolderId == folder.id;
+                sliver: SliverGrid(
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    mainAxisSpacing: AppSpacing.space3,
+                    crossAxisSpacing: AppSpacing.space3,
+                    mainAxisExtent: 128.0,
+                  ),
+                  delegate: SliverChildBuilderDelegate(
+                    (context, index) {
+                      final folder = filteredFolders[index];
+                      final noteCount = notesProvider.getNoteCountInFolder(folder.id);
+                      final isSelected = selectedFolderId == folder.id;
 
-                    return FolderTile(
-                      folder: folder,
-                      noteCount: noteCount,
-                      isSelected: isSelected,
-                      onTap: () {
-                        AppHaptics.selectionClick();
-                        notesProvider.setSelectedFolder(folder.id);
-                        foldersProvider.selectFolder(folder.id);
-                        context.pop();
-                      },
-                      onEdit: () => _showEditFolder(context, folder),
-                      onDelete: () => _confirmDeleteFolder(context, folder),
-                    );
-                  },
+                      return FolderTile(
+                        isGrid: true,
+                        index: index,
+                        items: filteredFolders.length,
+                        folder: folder,
+                        noteCount: noteCount,
+                        isSelected: isSelected,
+                        onTap: () {
+                          AppHaptics.selectionClick();
+                          notesProvider.setSelectedFolder(folder.id);
+                          foldersProvider.selectFolder(folder.id);
+                          context.pop();
+                        },
+                        onEdit: () => _showEditFolder(context, folder),
+                        onDelete: () => _confirmDeleteFolder(context, folder),
+                      );
+                    },
+                    childCount: filteredFolders.length,
+                  ),
                 ),
               ),
             ],
