@@ -1,3 +1,5 @@
+import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -92,6 +94,9 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     _contentController.onLinkTap = (url) {
       _contentFocusNode.unfocus();
       _handleLinkTap(url);
+    };
+    _contentController.onImageTap = (url) {
+      _showFullScreenImage(url);
     };
   }
 
@@ -242,6 +247,49 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
         message: 'Invalid link URL: $rawUrl',
       );
     }
+  }
+
+  void _showFullScreenImage(String url) {
+    AppHaptics.lightImpact();
+    FocusScope.of(context).unfocus();
+    showDialog(
+      context: context,
+      barrierColor: Colors.black.withValues(alpha: 0.9),
+      builder: (ctx) {
+        Widget img;
+        final isNetwork = url.startsWith('http://') || url.startsWith('https://');
+        final isAsset = url.startsWith('assets/');
+
+        if (kIsWeb || isNetwork) {
+          img = Image.network(url, fit: BoxFit.contain);
+        } else if (isAsset) {
+          img = Image.asset(url, fit: BoxFit.contain);
+        } else {
+          final rawPath = url.startsWith('file://') ? Uri.parse(url).toFilePath() : url;
+          img = Image.file(File(rawPath), fit: BoxFit.contain);
+        }
+
+        return Scaffold(
+          backgroundColor: Colors.transparent,
+          appBar: AppBar(
+            backgroundColor: Colors.transparent,
+            elevation: 0,
+            systemOverlayStyle: SystemUiOverlayStyle.light,
+            leading: IconButton(
+              icon: const Icon(Icons.close_rounded, color: Colors.white),
+              onPressed: () => Navigator.pop(ctx),
+            ),
+          ),
+          body: Center(
+            child: InteractiveViewer(
+              minScale: 0.5,
+              maxScale: 4.0,
+              child: img,
+            ),
+          ),
+        );
+      },
+    );
   }
 
   Future<void> _showLinkDialog(BuildContext context) async {

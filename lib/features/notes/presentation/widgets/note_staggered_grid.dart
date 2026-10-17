@@ -162,6 +162,8 @@ class NoteStaggeredGrid extends StatelessWidget {
                 children: [
                   for (final note in leftNotes) ...[
                     NoteCard(
+                      items: leftNotes.length,
+                      index: leftNotes.indexOf(note),
                       note: note,
                       onTap: () => onNoteTap(note),
                       onPinTap: () => onPinTap(note.id),
@@ -177,6 +179,8 @@ class NoteStaggeredGrid extends StatelessWidget {
                 children: [
                   for (final note in rightNotes) ...[
                     NoteCard(
+                      items: rightNotes.length,
+                      index: rightNotes.indexOf(note),
                       note: note,
                       onTap: () => onNoteTap(note),
                       onPinTap: () => onPinTap(note.id),

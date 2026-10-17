@@ -13,12 +13,16 @@ import '../../domain/entities/note_entity.dart';
 import 'rich_content_controller.dart';
 
 class NoteCard extends StatelessWidget {
+  final int? index;
+  final int? items;
   final NoteEntity note;
   final VoidCallback onTap;
   final VoidCallback? onLongPress;
   final VoidCallback? onPinTap;
 
   const NoteCard({
+    this.index,
+    this.items,
     super.key,
     required this.note,
     required this.onTap,
@@ -47,7 +51,8 @@ class NoteCard extends StatelessWidget {
     final brightness = theme.brightness;
 
     // Resolve note color tint or fallback to surfaceContainerLow
-    final preset = AppColors.noteColorPresets[note.colorIndex.clamp(0, AppColors.noteColorPresets.length - 1)];
+    final preset =
+        AppColors.noteColorPresets[note.colorIndex.clamp(0, AppColors.noteColorPresets.length - 1)];
     final resolvedColor = preset.id == 0
         ? colorScheme.surfaceContainerLow
         : preset.resolve(brightness);
@@ -103,23 +108,31 @@ class NoteCard extends StatelessWidget {
         elevation: 0,
         margin: EdgeInsets.zero,
         clipBehavior: Clip.antiAlias,
-        shape: const RoundedRectangleBorder(
-          borderRadius: AppRadius.radiusCard,
-          side: BorderSide.none,
-        ),
+        shape: RoundedRectangleBorder(
+  borderRadius: (index != null && items != null)
+      ? BorderRadius.only(
+          topLeft: index == 0
+              ? const Radius.circular(AppRadius.card)
+              : Radius.zero,
+          topRight: index == 1
+              ? const Radius.circular(AppRadius.card)
+              : Radius.zero,
+          bottomLeft: index == items! - 2
+              ? const Radius.circular(AppRadius.card)
+              : Radius.zero,
+          bottomRight: index == items! - 1
+              ? const Radius.circular(AppRadius.card)
+              : Radius.zero,
+        )
+      : AppRadius.radiusCard,
+  side: BorderSide.none,
+),
         child: Stack(
           children: [
             if (preset.isImageTheme) ...[
+              Positioned.fill(child: Image.asset(preset.imageAsset!, fit: BoxFit.cover)),
               Positioned.fill(
-                child: Image.asset(
-                  preset.imageAsset!,
-                  fit: BoxFit.cover,
-                ),
-              ),
-              Positioned.fill(
-                child: Container(
-                  color: preset.scrimColor.withValues(alpha: preset.scrimOpacity),
-                ),
+                child: Container(color: preset.scrimColor.withValues(alpha: preset.scrimOpacity)),
               ),
             ],
             InkWell(
@@ -188,8 +201,8 @@ class NoteCard extends StatelessWidget {
                             color: displayContent == 'No Text'
                                 ? secondaryTextColor.withValues(alpha: 0.7)
                                 : (preset.isImageTheme
-                                    ? textColor.withValues(alpha: 0.9)
-                                    : colorScheme.onSurfaceVariant),
+                                      ? textColor.withValues(alpha: 0.9)
+                                      : colorScheme.onSurfaceVariant),
                             fontStyle: displayContent == 'No Text'
                                 ? FontStyle.italic
                                 : FontStyle.normal,
@@ -214,8 +227,8 @@ class NoteCard extends StatelessWidget {
                               decoration: BoxDecoration(
                                 color: preset.isImageTheme
                                     ? (preset.overrideBrightness == Brightness.dark
-                                        ? Colors.white.withValues(alpha: 0.2)
-                                        : Colors.black.withValues(alpha: 0.12))
+                                          ? Colors.white.withValues(alpha: 0.2)
+                                          : Colors.black.withValues(alpha: 0.12))
                                     : colorScheme.primaryContainer.withValues(alpha: 0.6),
                                 borderRadius: AppRadius.radiusFull,
                               ),
@@ -225,13 +238,17 @@ class NoteCard extends StatelessWidget {
                                   Icon(
                                     Icons.folder_rounded,
                                     size: AppDimensions.iconSmall * 0.7,
-                                    color: preset.isImageTheme ? textColor : colorScheme.onPrimaryContainer,
+                                    color: preset.isImageTheme
+                                        ? textColor
+                                        : colorScheme.onPrimaryContainer,
                                   ),
                                   AppSpacing.gapW4,
                                   Text(
                                     folderName,
                                     style: theme.textTheme.labelSmall?.copyWith(
-                                      color: preset.isImageTheme ? textColor : colorScheme.onPrimaryContainer,
+                                      color: preset.isImageTheme
+                                          ? textColor
+                                          : colorScheme.onPrimaryContainer,
                                       fontWeight: FontWeight.w600,
                                     ),
                                   ),
@@ -244,15 +261,17 @@ class NoteCard extends StatelessWidget {
                               decoration: BoxDecoration(
                                 color: preset.isImageTheme
                                     ? (preset.overrideBrightness == Brightness.dark
-                                        ? Colors.white.withValues(alpha: 0.15)
-                                        : Colors.black.withValues(alpha: 0.08))
+                                          ? Colors.white.withValues(alpha: 0.15)
+                                          : Colors.black.withValues(alpha: 0.08))
                                     : colorScheme.surfaceContainerHighest.withValues(alpha: 0.8),
                                 borderRadius: AppRadius.radiusFull,
                               ),
                               child: Text(
                                 '#$tag',
                                 style: theme.textTheme.labelSmall?.copyWith(
-                                  color: preset.isImageTheme ? secondaryTextColor : colorScheme.onSurfaceVariant,
+                                  color: preset.isImageTheme
+                                      ? secondaryTextColor
+                                      : colorScheme.onSurfaceVariant,
                                 ),
                               ),
                             );
@@ -266,9 +285,7 @@ class NoteCard extends StatelessWidget {
                     // Relative Timestamp footer (e.g. "Just now", "5 mins ago", "Yesterday 9:24 PM")
                     Text(
                       DateFormatter.formatRelativeTime(note.updatedAt),
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: secondaryTextColor,
-                      ),
+                      style: theme.textTheme.bodySmall?.copyWith(color: secondaryTextColor),
                     ),
                   ],
                 ),

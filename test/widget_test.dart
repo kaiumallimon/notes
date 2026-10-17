@@ -2507,6 +2507,58 @@ void main() {
       expect(find.text('Edit link'), findsOneWidget);
       expect(find.text('Remove link'), findsOneWidget);
     });
+
+    testWidgets('Inserted markdown image renders actual image widget in NoteEditorScreen with delete button', (tester) async {
+      if (!sl.isRegistered<NoteEditorProvider>()) {
+        sl.registerFactory(() => NoteEditorProvider(SaveNoteUseCase(_FakeNoteRepository([]))));
+      }
+
+      final foldersProvider = FoldersProvider(
+        GetFoldersUseCase(_FakeFolderRepository([])),
+        SaveFolderUseCase(_FakeFolderRepository([])),
+        DeleteFolderUseCase(_FakeFolderRepository([])),
+      );
+      final notesProvider = NotesProvider(
+        GetNotesUseCase(_FakeNoteRepository([])),
+        SaveNoteUseCase(_FakeNoteRepository([])),
+        DeleteNoteUseCase(_FakeNoteRepository([])),
+        TogglePinUseCase(_FakeNoteRepository([])),
+        ToggleArchiveUseCase(_FakeNoteRepository([])),
+      );
+
+      final initialNote = NoteEntity(
+        id: 'note-img-render',
+        title: 'Image Render Test',
+        content: 'Check out the image:\n![34.png](https://example.com/34.png)\nEnd of note',
+        createdAt: DateTime.now(),
+        updatedAt: DateTime.now(),
+      );
+
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<FoldersProvider>.value(value: foldersProvider),
+            ChangeNotifierProvider<NotesProvider>.value(value: notesProvider),
+          ],
+          child: MaterialApp(
+            home: NoteEditorScreen(initialNote: initialNote),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Verify the image widget is rendered
+      expect(find.byType(Image), findsOneWidget);
+      // Verify delete button is present on the embedded image
+      expect(find.byIcon(Icons.close_rounded), findsOneWidget);
+
+      // Tap delete button to remove image
+      await tester.tap(find.byIcon(Icons.close_rounded));
+      await tester.pumpAndSettle();
+
+      // Image is removed from editor
+      expect(find.byType(Image), findsNothing);
+    });
   });
 
   group('Bouncing Scroll Physics Across Project Tests', () {

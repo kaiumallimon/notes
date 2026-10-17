@@ -1,3 +1,5 @@
+import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -18,6 +20,8 @@ class RichListTextInputFormatter extends TextInputFormatter {
 /// handles intelligent list continuation on Enter, and maintains full undo/redo history.
 class RichContentController extends TextEditingController {
   ValueChanged<String>? onLinkTap;
+  ValueChanged<String>? onImageTap;
+  ValueChanged<String>? onDeleteImage;
   final List<TextEditingValue> _undoStack = [];
   final List<TextEditingValue> _redoStack = [];
   static const int _maxHistory = 60;
@@ -622,6 +626,21 @@ class RichContentController extends TextEditingController {
     _insertTextAtSelection(buffer.toString());
   }
 
+  void deleteImage(String url) {
+    final curText = text;
+    final escaped = RegExp.escape(url);
+    final reg = RegExp(r'\n?!\[.*?\]\(' + escaped + r'\)\n?');
+    final match = reg.firstMatch(curText);
+    if (match != null) {
+      _recordSnapshot();
+      final newText = curText.substring(0, match.start) + curText.substring(match.end);
+      value = TextEditingValue(
+        text: newText,
+        selection: TextSelection.collapsed(offset: match.start.clamp(0, newText.length)),
+      );
+    }
+  }
+
   void _insertTextAtSelection(String insertText) {
     final curText = text;
     final sel = selection;
@@ -807,7 +826,7 @@ class RichContentController extends TextEditingController {
     final baseStyle = style ?? theme.textTheme.bodyLarge ?? const TextStyle();
 
     final lines = text.split('\n');
-    final List<TextSpan> lineSpans = [];
+    final List<InlineSpan> lineSpans = [];
 
     for (int i = 0; i < lines.length; i++) {
       final line = lines[i];
@@ -919,10 +938,10 @@ class RichContentController extends TextEditingController {
     r'(?<link>\[(?<linkLabel>.*?)\]\((?<linkUrl>.*?)\))',
   );
 
-  List<TextSpan> _parseInlineSpans(String line, TextStyle lineStyle, ColorScheme colorScheme) {
+  List<InlineSpan> _parseInlineSpans(String line, TextStyle lineStyle, ColorScheme colorScheme) {
     if (line.isEmpty) return [TextSpan(text: '', style: lineStyle)];
 
-    final List<TextSpan> spans = [];
+    final List<InlineSpan> spans = [];
     int currentIndex = 0;
 
     for (final match in _inlinePattern.allMatches(line)) {
@@ -983,19 +1002,28 @@ class RichContentController extends TextEditingController {
         ));
         spans.add(const TextSpan(text: '==', style: _hiddenSyntaxStyle));
       } else if (image != null) {
-        // Image: ![alt](url) -> hide ![ and ](url), render alt text
+        // Image: ![alt](url) -> render embedded image widget and hide remaining syntax characters
         final alt = match.namedGroup('imageAlt') ?? '';
         final url = match.namedGroup('imageUrl') ?? '';
-        spans.add(const TextSpan(text: '![', style: _hiddenSyntaxStyle));
-        spans.add(TextSpan(
-          text: alt,
-          style: lineStyle.copyWith(
-            color: colorScheme.tertiary,
-            fontStyle: FontStyle.italic,
-            fontWeight: FontWeight.w600,
+        final fullMatch = match.group(0)!;
+
+        spans.add(WidgetSpan(
+          alignment: PlaceholderAlignment.middle,
+          child: _NoteEmbeddedImage(
+            alt: alt,
+            url: url,
+            colorScheme: colorScheme,
+            onDelete: onDeleteImage != null ? () => onDeleteImage!(url) : () => deleteImage(url),
+            onTap: onImageTap != null ? () => onImageTap!(url) : null,
           ),
         ));
-        spans.add(TextSpan(text: ']($url)', style: _hiddenSyntaxStyle));
+
+        if (fullMatch.length > 1) {
+          spans.add(TextSpan(
+            text: fullMatch.substring(1),
+            style: _hiddenSyntaxStyle,
+          ));
+        }
       } else if (link != null) {
         // Link: [label](url) -> hide [ and ](url), render label with link style
         final label = match.namedGroup('linkLabel') ?? '';
@@ -1024,5 +1052,175 @@ class RichContentController extends TextEditingController {
     }
 
     return spans;
+  }
+}
+
+class _NoteEmbeddedImage extends StatelessWidget {
+  final String alt;
+  final String url;
+  final ColorScheme colorScheme;
+  final VoidCallback? onDelete;
+  final VoidCallback? onTap;
+
+  const _NoteEmbeddedImage({
+    required this.alt,
+    required this.url,
+    required this.colorScheme,
+    this.onDelete,
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    Widget imageWidget;
+    final isNetwork = url.startsWith('http://') || url.startsWith('https://');
+    final isAsset = url.startsWith('assets/');
+
+    if (kIsWeb) {
+      imageWidget = Image.network(
+        url,
+        fit: BoxFit.cover,
+        errorBuilder: (ctx, err, stack) => _buildErrorFallback(context),
+      );
+    } else if (isNetwork) {
+      imageWidget = Image.network(
+        url,
+        fit: BoxFit.cover,
+        errorBuilder: (ctx, err, stack) => _buildErrorFallback(context),
+        loadingBuilder: (ctx, child, progress) {
+          if (progress == null) return child;
+          return _buildLoading();
+        },
+      );
+    } else if (isAsset) {
+      imageWidget = Image.asset(
+        url,
+        fit: BoxFit.cover,
+        errorBuilder: (ctx, err, stack) => _buildErrorFallback(context),
+      );
+    } else {
+      final rawPath = url.startsWith('file://') ? Uri.parse(url).toFilePath() : url;
+      final file = File(rawPath);
+      imageWidget = Image.file(
+        file,
+        fit: BoxFit.cover,
+        errorBuilder: (ctx, err, stack) => _buildErrorFallback(context),
+      );
+    }
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final availableWidth = constraints.maxWidth.isFinite && constraints.maxWidth > 0
+            ? constraints.maxWidth
+            : 320.0;
+
+        return Container(
+          width: availableWidth,
+          margin: const EdgeInsets.symmetric(vertical: 8.0),
+          constraints: const BoxConstraints(
+            maxHeight: 340,
+            minHeight: 80,
+          ),
+          decoration: BoxDecoration(
+            color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
+            borderRadius: BorderRadius.circular(16.0),
+            border: Border.all(
+              color: colorScheme.outlineVariant.withValues(alpha: 0.4),
+              width: 1,
+            ),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              GestureDetector(
+                onTap: onTap,
+                child: SizedBox(
+                  width: double.infinity,
+                  child: imageWidget,
+                ),
+              ),
+              if (onDelete != null)
+                Positioned(
+                  top: 8,
+                  right: 8,
+                  child: Material(
+                    color: Colors.black54,
+                    shape: const CircleBorder(),
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: onDelete,
+                      child: const Padding(
+                        padding: EdgeInsets.all(6),
+                        child: Icon(
+                          Icons.close_rounded,
+                          size: 16,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildLoading() {
+    return Container(
+      height: 140,
+      color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
+      child: const Center(
+        child: SizedBox(
+          width: 24,
+          height: 24,
+          child: CircularProgressIndicator(strokeWidth: 2),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildErrorFallback(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+      color: colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.image_outlined, color: colorScheme.primary, size: 28),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  alt.isNotEmpty ? alt : 'Image',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    color: colorScheme.onSurface,
+                    fontSize: 14,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  url,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
