@@ -17,6 +17,7 @@ class RichListTextInputFormatter extends TextInputFormatter {
 /// without showing raw markdown syntax tokens, supports multi-line list selection,
 /// handles intelligent list continuation on Enter, and maintains full undo/redo history.
 class RichContentController extends TextEditingController {
+  ValueChanged<String>? onLinkTap;
   final List<TextEditingValue> _undoStack = [];
   final List<TextEditingValue> _redoStack = [];
   static const int _maxHistory = 60;
@@ -550,6 +551,55 @@ class RichContentController extends TextEditingController {
     } else if (open == '==') {
       toggleHighlight();
     }
+  }
+
+  static final RegExp _linkRegex = RegExp(r'\[(.*?)\]\((.*?)\)');
+
+  /// Returns the link details if the given offset falls inside a [label](url) link span.
+  ({String label, String url, int start, int end})? getLinkAt(int offset) {
+    final curText = text;
+    if (offset < 0 || offset > curText.length) return null;
+    for (final match in _linkRegex.allMatches(curText)) {
+      if (match.start > 0 && curText[match.start - 1] == '!') {
+        continue; // Skip images
+      }
+      if (offset >= match.start && offset <= match.end) {
+        final label = match.group(1) ?? '';
+        final url = match.group(2) ?? '';
+        return (label: label, url: url, start: match.start, end: match.end);
+      }
+    }
+    return null;
+  }
+
+  /// True if the current cursor or selection overlaps with a link.
+  bool get hasLink => selection.isValid ? getLinkAt(selection.baseOffset) != null : false;
+
+  /// Edits an existing link span by replacing its text with new label and URL.
+  void editLinkAt(int start, int end, String newLabel, String newUrl) {
+    final curText = text;
+    if (start < 0 || end > curText.length || start > end) return;
+    final newFormatted = '[$newLabel]($newUrl)';
+    final newFullText = curText.substring(0, start) + newFormatted + curText.substring(end);
+    _recordSnapshot();
+    value = TextEditingValue(
+      text: newFullText,
+      selection: TextSelection.collapsed(offset: start + newFormatted.length),
+    );
+  }
+
+  /// Removes link formatting from a link span, leaving only the label text.
+  void removeLinkAt(int start, int end) {
+    final curText = text;
+    if (start < 0 || end > curText.length || start > end) return;
+    final match = _linkRegex.matchAsPrefix(curText.substring(start, end));
+    final label = match?.group(1) ?? curText.substring(start, end);
+    final newFullText = curText.substring(0, start) + label + curText.substring(end);
+    _recordSnapshot();
+    value = TextEditingValue(
+      text: newFullText,
+      selection: TextSelection.collapsed(offset: start + label.length),
+    );
   }
 
   void insertLink(String label, String url) {

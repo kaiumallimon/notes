@@ -1973,6 +1973,40 @@ void main() {
       expect(RichContentController.getVisibleCharacterCount('> Excepteur'), 9);
       expect(RichContentController.getVisibleCharacterCount('[Excepteur](https://google.com)'), 9);
     });
+
+    test('getLinkAt, hasLink, editLinkAt, and removeLinkAt manipulate links accurately', () {
+      final controller = RichContentController(text: 'Check out [Flutter](https://flutter.dev) today');
+
+      // Offset inside link span
+      final link = controller.getLinkAt(15);
+      expect(link, isNotNull);
+      expect(link!.label, 'Flutter');
+      expect(link.url, 'https://flutter.dev');
+      expect(link.start, 10);
+      expect(link.end, 40);
+
+      // Offset outside link span
+      expect(controller.getLinkAt(2), isNull);
+
+      // hasLink with selection inside
+      controller.selection = const TextSelection.collapsed(offset: 15);
+      expect(controller.hasLink, isTrue);
+
+      controller.selection = const TextSelection.collapsed(offset: 2);
+      expect(controller.hasLink, isFalse);
+
+      // Edit link
+      controller.editLinkAt(link.start, link.end, 'Dart', 'https://dart.dev');
+      expect(controller.text, 'Check out [Dart](https://dart.dev) today');
+
+      final editedLink = controller.getLinkAt(15);
+      expect(editedLink?.label, 'Dart');
+      expect(editedLink?.url, 'https://dart.dev');
+
+      // Remove link
+      controller.removeLinkAt(editedLink!.start, editedLink.end);
+      expect(controller.text, 'Check out Dart today');
+    });
   });
 
   group('NoteEditorScreen Rich Content Editor Widget Tests', () {
@@ -2360,6 +2394,118 @@ void main() {
 
       // Verify link is inserted without crashes or disposal assertions
       expect(find.textContaining('[Google](https://google.com)'), findsOneWidget);
+    });
+
+    testWidgets('Tapping inserted link in note editor opens URL via urlLauncher and unfocuses without entering edit mode', (tester) async {
+      if (!sl.isRegistered<NoteEditorProvider>()) {
+        sl.registerFactory(() => NoteEditorProvider(SaveNoteUseCase(_FakeNoteRepository([]))));
+      }
+
+      final foldersProvider = FoldersProvider(
+        GetFoldersUseCase(_FakeFolderRepository([])),
+        SaveFolderUseCase(_FakeFolderRepository([])),
+        DeleteFolderUseCase(_FakeFolderRepository([])),
+      );
+      final notesProvider = NotesProvider(
+        GetNotesUseCase(_FakeNoteRepository([])),
+        SaveNoteUseCase(_FakeNoteRepository([])),
+        DeleteNoteUseCase(_FakeNoteRepository([])),
+        TogglePinUseCase(_FakeNoteRepository([])),
+        ToggleArchiveUseCase(_FakeNoteRepository([])),
+      );
+
+      Uri? launchedUri;
+      final initialNote = NoteEntity(
+        id: 'note-link-tap',
+        title: 'Link Tap Test',
+        content: '[Flutter Docs](flutter.dev)',
+        createdAt: DateTime.now(),
+        updatedAt: DateTime.now(),
+      );
+
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<FoldersProvider>.value(value: foldersProvider),
+            ChangeNotifierProvider<NotesProvider>.value(value: notesProvider),
+          ],
+          child: MaterialApp(
+            home: NoteEditorScreen(
+              initialNote: initialNote,
+              urlLauncher: (uri) async {
+                launchedUri = uri;
+                return true;
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final contentFieldFinder = find.widgetWithText(TextField, '[Flutter Docs](flutter.dev)');
+      expect(contentFieldFinder, findsOneWidget);
+
+      await tester.tap(contentFieldFinder);
+      await tester.pumpAndSettle();
+
+      // Verify link was launched with scheme normalized to https://
+      expect(launchedUri, isNotNull);
+      expect(launchedUri.toString(), 'https://flutter.dev');
+
+      // Verify focus is not in editor body (unfocused to prevent keyboard & edit mode)
+      final editableText = tester.widget<EditableText>(
+        find.descendant(of: contentFieldFinder, matching: find.byType(EditableText)),
+      );
+      expect(editableText.focusNode.hasFocus, isFalse);
+    });
+
+    testWidgets('Text selection toolbar on link shows Open, Copy, Edit, and Remove link actions', (tester) async {
+      if (!sl.isRegistered<NoteEditorProvider>()) {
+        sl.registerFactory(() => NoteEditorProvider(SaveNoteUseCase(_FakeNoteRepository([]))));
+      }
+
+      final foldersProvider = FoldersProvider(
+        GetFoldersUseCase(_FakeFolderRepository([])),
+        SaveFolderUseCase(_FakeFolderRepository([])),
+        DeleteFolderUseCase(_FakeFolderRepository([])),
+      );
+      final notesProvider = NotesProvider(
+        GetNotesUseCase(_FakeNoteRepository([])),
+        SaveNoteUseCase(_FakeNoteRepository([])),
+        DeleteNoteUseCase(_FakeNoteRepository([])),
+        TogglePinUseCase(_FakeNoteRepository([])),
+        ToggleArchiveUseCase(_FakeNoteRepository([])),
+      );
+
+      final initialNote = NoteEntity(
+        id: 'note-link-menu',
+        title: 'Context Menu Test',
+        content: '[Flutter](https://flutter.dev)',
+        createdAt: DateTime.now(),
+        updatedAt: DateTime.now(),
+      );
+
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<FoldersProvider>.value(value: foldersProvider),
+            ChangeNotifierProvider<NotesProvider>.value(value: notesProvider),
+          ],
+          child: MaterialApp(
+            home: NoteEditorScreen(initialNote: initialNote),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final contentFieldFinder = find.widgetWithText(TextField, '[Flutter](https://flutter.dev)');
+      await tester.longPress(contentFieldFinder);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Open link'), findsOneWidget);
+      expect(find.text('Copy link'), findsOneWidget);
+      expect(find.text('Edit link'), findsOneWidget);
+      expect(find.text('Remove link'), findsOneWidget);
     });
   });
 

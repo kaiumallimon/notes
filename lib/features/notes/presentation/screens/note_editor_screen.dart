@@ -13,7 +13,9 @@ import '../../../../core/utils/app_haptics.dart';
 import '../../../../core/utils/date_formatter.dart';
 import '../../../folders/presentation/providers/folders_provider.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:url_launcher/url_launcher.dart';
 
+import '../../../../core/widgets/app_snack_bar.dart';
 import '../../domain/entities/note_entity.dart';
 import '../providers/note_editor_provider.dart';
 import '../providers/notes_provider.dart';
@@ -25,8 +27,14 @@ import '../widgets/rich_editor_toolbar.dart';
 class NoteEditorScreen extends StatefulWidget {
   final NoteEntity? initialNote;
   final ImagePicker? imagePicker;
+  final Future<bool> Function(Uri uri)? urlLauncher;
 
-  const NoteEditorScreen({super.key, this.initialNote, this.imagePicker});
+  const NoteEditorScreen({
+    super.key,
+    this.initialNote,
+    this.imagePicker,
+    this.urlLauncher,
+  });
 
   @override
   State<NoteEditorScreen> createState() => _NoteEditorScreenState();
@@ -80,6 +88,11 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     _contentFocusNode.addListener(() {
       if (mounted) setState(() {});
     });
+
+    _contentController.onLinkTap = (url) {
+      _contentFocusNode.unfocus();
+      _handleLinkTap(url);
+    };
   }
 
   @override
@@ -171,15 +184,76 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     );
   }
 
+  DateTime? _lastLinkLaunchTime;
+
+  Future<void> _handleLinkTap(String rawUrl) async {
+    final now = DateTime.now();
+    if (_lastLinkLaunchTime != null && now.difference(_lastLinkLaunchTime!) < const Duration(milliseconds: 500)) {
+      return;
+    }
+    _lastLinkLaunchTime = now;
+    await _openLink(rawUrl);
+  }
+
+  Future<void> _openLink(String rawUrl) async {
+    AppHaptics.lightImpact();
+    String url = rawUrl.trim();
+    if (url.isEmpty) return;
+
+    if (!url.startsWith(RegExp(r'^[a-zA-Z][a-zA-Z0-9+.-]*://')) &&
+        !url.startsWith('mailto:') &&
+        !url.startsWith('tel:')) {
+      url = 'https://$url';
+    }
+
+    final uri = Uri.tryParse(url);
+    if (uri != null) {
+      final launcher = widget.urlLauncher ?? ((u) => launchUrl(u, mode: LaunchMode.externalApplication));
+      try {
+        final launched = await launcher(uri);
+        if (!launched && mounted) {
+          AppSnackBar.show(
+            context,
+            message: 'Could not open link: $rawUrl',
+          );
+        }
+      } catch (_) {
+        if (mounted) {
+          AppSnackBar.show(
+            context,
+            message: 'Could not open link: $rawUrl',
+          );
+        }
+      }
+    } else if (mounted) {
+      AppSnackBar.show(
+        context,
+        message: 'Invalid link URL: $rawUrl',
+      );
+    }
+  }
+
   Future<void> _showLinkDialog(BuildContext context) async {
-    final selectedText = _contentController.selectedText;
+    final offset = _contentController.selection.isValid ? _contentController.selection.baseOffset : 0;
+    final existingLink = _contentController.getLinkAt(offset);
+
+    final selectedText = existingLink != null ? existingLink.label : _contentController.selectedText;
+    final initialUrl = existingLink?.url;
+
     final result = await showDialog<({String label, String url})>(
       context: context,
-      builder: (ctx) => _LinkInputDialog(initialText: selectedText),
+      builder: (ctx) => _LinkInputDialog(
+        initialText: selectedText,
+        initialUrl: initialUrl,
+      ),
     );
 
     if (result != null && mounted) {
-      _contentController.insertLink(result.label, result.url);
+      if (existingLink != null) {
+        _contentController.editLinkAt(existingLink.start, existingLink.end, result.label, result.url);
+      } else {
+        _contentController.insertLink(result.label, result.url);
+      }
       setState(() {});
     }
   }
@@ -566,6 +640,83 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                                   ),
                                   maxLines: null,
                                   textCapitalization: TextCapitalization.sentences,
+                                  onTap: () {
+                                    final sel = _contentController.selection;
+                                    final link = sel.isValid
+                                        ? (_contentController.getLinkAt(sel.baseOffset) ?? _contentController.getLinkAt(sel.start))
+                                        : null;
+                                    if (link != null) {
+                                      _contentFocusNode.unfocus();
+                                      _handleLinkTap(link.url);
+                                    }
+                                  },
+                                  contextMenuBuilder: (context, editableTextState) {
+                                    final sel = _contentController.selection;
+                                    final link = sel.isValid
+                                        ? (_contentController.getLinkAt(sel.baseOffset) ?? _contentController.getLinkAt(sel.start))
+                                        : null;
+                                    final buttonItems = editableTextState.contextMenuButtonItems;
+                                    if (link != null) {
+                                      buttonItems.insert(
+                                        0,
+                                        ContextMenuButtonItem(
+                                          label: 'Open link',
+                                          onPressed: () {
+                                            ContextMenuController.removeAny();
+                                            _openLink(link.url);
+                                          },
+                                        ),
+                                      );
+                                      buttonItems.insert(
+                                        1,
+                                        ContextMenuButtonItem(
+                                          label: 'Copy link',
+                                          onPressed: () {
+                                            ContextMenuController.removeAny();
+                                            Clipboard.setData(ClipboardData(text: link.url));
+                                            if (mounted) {
+                                              AppSnackBar.show(context, message: 'Link copied to clipboard');
+                                            }
+                                          },
+                                        ),
+                                      );
+                                      buttonItems.insert(
+                                        2,
+                                        ContextMenuButtonItem(
+                                          label: 'Edit link',
+                                          onPressed: () async {
+                                            ContextMenuController.removeAny();
+                                            final result = await showDialog<({String label, String url})>(
+                                              context: context,
+                                              builder: (ctx) => _LinkInputDialog(
+                                                initialText: link.label,
+                                                initialUrl: link.url,
+                                              ),
+                                            );
+                                            if (result != null && mounted) {
+                                              _contentController.editLinkAt(link.start, link.end, result.label, result.url);
+                                              setState(() {});
+                                            }
+                                          },
+                                        ),
+                                      );
+                                      buttonItems.insert(
+                                        3,
+                                        ContextMenuButtonItem(
+                                          label: 'Remove link',
+                                          onPressed: () {
+                                            ContextMenuController.removeAny();
+                                            _contentController.removeLinkAt(link.start, link.end);
+                                            setState(() {});
+                                          },
+                                        ),
+                                      );
+                                    }
+                                    return AdaptiveTextSelectionToolbar.buttonItems(
+                                      anchors: editableTextState.contextMenuAnchors,
+                                      buttonItems: buttonItems,
+                                    );
+                                  },
                                 ),
                                 AppSpacing.gapH16,
 
@@ -619,8 +770,9 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
 
 class _LinkInputDialog extends StatefulWidget {
   final String initialText;
+  final String? initialUrl;
 
-  const _LinkInputDialog({required this.initialText});
+  const _LinkInputDialog({required this.initialText, this.initialUrl});
 
   @override
   State<_LinkInputDialog> createState() => _LinkInputDialogState();
@@ -635,7 +787,7 @@ class _LinkInputDialogState extends State<_LinkInputDialog> {
   void initState() {
     super.initState();
     _textController = TextEditingController(text: widget.initialText);
-    _urlController = TextEditingController(text: 'https://');
+    _urlController = TextEditingController(text: widget.initialUrl ?? 'https://');
     _urlFocusNode = FocusNode();
   }
 
@@ -648,6 +800,7 @@ class _LinkInputDialogState extends State<_LinkInputDialog> {
   }
 
   void _submit() {
+    FocusScope.of(context).unfocus();
     final rawLabel = _textController.text.trim();
     final rawUrl = _urlController.text.trim();
     if (rawUrl.isEmpty || rawUrl == 'https://') {
@@ -660,8 +813,10 @@ class _LinkInputDialogState extends State<_LinkInputDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final isEditing = widget.initialUrl != null;
+
     return AlertDialog(
-      title: const Text('Insert Link'),
+      title: Text(isEditing ? 'Edit Link' : 'Insert Link'),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -694,12 +849,15 @@ class _LinkInputDialogState extends State<_LinkInputDialog> {
       ),
       actions: [
         TextButton(
-          onPressed: () => Navigator.pop(context),
+          onPressed: () {
+            FocusScope.of(context).unfocus();
+            Navigator.pop(context);
+          },
           child: const Text(AppStrings.actionCancel),
         ),
         FilledButton(
           onPressed: _submit,
-          child: const Text('Insert'),
+          child: Text(isEditing ? 'Save' : 'Insert'),
         ),
       ],
     );

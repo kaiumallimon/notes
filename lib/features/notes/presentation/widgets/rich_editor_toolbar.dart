@@ -257,8 +257,8 @@ class RichEditorToolbar extends StatelessWidget {
             _buildButton(
               context: context,
               child: const Icon(Icons.link_rounded),
-              tooltip: 'Insert Link',
-              isActive: false,
+              tooltip: controller.hasLink ? 'Edit Link' : 'Insert Link',
+              isActive: controller.hasLink,
               onTap: onInsertLink,
             ),
             _buildButton(
