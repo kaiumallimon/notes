@@ -173,58 +173,15 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
 
   Future<void> _showLinkDialog(BuildContext context) async {
     final selectedText = _contentController.selectedText;
-    final textController = TextEditingController(text: selectedText);
-    final urlController = TextEditingController(text: 'https://');
-
-    await showDialog<void>(
+    final result = await showDialog<({String label, String url})>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Insert Link'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: textController,
-              autofocus: selectedText.isEmpty,
-              decoration: const InputDecoration(
-                labelText: 'Display Text',
-                hintText: 'e.g. Google Search',
-              ),
-            ),
-            AppSpacing.gapH12,
-            TextField(
-              controller: urlController,
-              autofocus: selectedText.isNotEmpty,
-              keyboardType: TextInputType.url,
-              decoration: const InputDecoration(
-                labelText: 'URL',
-                hintText: 'https://...',
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text(AppStrings.actionCancel),
-          ),
-          FilledButton(
-            onPressed: () {
-              final label = textController.text.trim().isEmpty ? urlController.text.trim() : textController.text.trim();
-              final url = urlController.text.trim();
-              if (url.isNotEmpty) {
-                _contentController.insertLink(label, url);
-                setState(() {});
-              }
-              Navigator.pop(ctx);
-            },
-            child: const Text('Insert'),
-          ),
-        ],
-      ),
+      builder: (ctx) => _LinkInputDialog(initialText: selectedText),
     );
-    textController.dispose();
-    urlController.dispose();
+
+    if (result != null && mounted) {
+      _contentController.insertLink(result.label, result.url);
+      setState(() {});
+    }
   }
 
   Future<void> _pickImagesFromGallery(BuildContext context) async {
@@ -656,6 +613,95 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
           );
         },
       ),
+    );
+  }
+}
+
+class _LinkInputDialog extends StatefulWidget {
+  final String initialText;
+
+  const _LinkInputDialog({required this.initialText});
+
+  @override
+  State<_LinkInputDialog> createState() => _LinkInputDialogState();
+}
+
+class _LinkInputDialogState extends State<_LinkInputDialog> {
+  late final TextEditingController _textController;
+  late final TextEditingController _urlController;
+  late final FocusNode _urlFocusNode;
+
+  @override
+  void initState() {
+    super.initState();
+    _textController = TextEditingController(text: widget.initialText);
+    _urlController = TextEditingController(text: 'https://');
+    _urlFocusNode = FocusNode();
+  }
+
+  @override
+  void dispose() {
+    _textController.dispose();
+    _urlController.dispose();
+    _urlFocusNode.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final rawLabel = _textController.text.trim();
+    final rawUrl = _urlController.text.trim();
+    if (rawUrl.isEmpty || rawUrl == 'https://') {
+      Navigator.pop(context);
+      return;
+    }
+    final label = rawLabel.isEmpty ? rawUrl : rawLabel;
+    Navigator.pop(context, (label: label, url: rawUrl));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Insert Link'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: _textController,
+              autofocus: widget.initialText.isEmpty,
+              decoration: const InputDecoration(
+                labelText: 'Display Text',
+                hintText: 'e.g. Google Search',
+              ),
+              textInputAction: TextInputAction.next,
+              onSubmitted: (_) => _urlFocusNode.requestFocus(),
+            ),
+            AppSpacing.gapH12,
+            TextField(
+              controller: _urlController,
+              focusNode: _urlFocusNode,
+              autofocus: widget.initialText.isNotEmpty,
+              keyboardType: TextInputType.url,
+              decoration: const InputDecoration(
+                labelText: 'URL',
+                hintText: 'https://...',
+              ),
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => _submit(),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text(AppStrings.actionCancel),
+        ),
+        FilledButton(
+          onPressed: _submit,
+          child: const Text('Insert'),
+        ),
+      ],
     );
   }
 }

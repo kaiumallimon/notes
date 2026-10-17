@@ -2294,6 +2294,73 @@ void main() {
       final contentField = tester.widget<TextField>(find.widgetWithText(TextField, 'Alignment body paragraph text'));
       expect(contentField.textAlign, TextAlign.justify);
     });
+
+    testWidgets('Tapping link button in toolbar opens dialog and inserts link without disposing controller prematurely', (tester) async {
+      if (!sl.isRegistered<NoteEditorProvider>()) {
+        sl.registerFactory(() => NoteEditorProvider(SaveNoteUseCase(_FakeNoteRepository([]))));
+      }
+
+      final foldersProvider = FoldersProvider(
+        GetFoldersUseCase(_FakeFolderRepository([])),
+        SaveFolderUseCase(_FakeFolderRepository([])),
+        DeleteFolderUseCase(_FakeFolderRepository([])),
+      );
+      final notesProvider = NotesProvider(
+        GetNotesUseCase(_FakeNoteRepository([])),
+        SaveNoteUseCase(_FakeNoteRepository([])),
+        DeleteNoteUseCase(_FakeNoteRepository([])),
+        TogglePinUseCase(_FakeNoteRepository([])),
+        ToggleArchiveUseCase(_FakeNoteRepository([])),
+      );
+
+      final initialNote = NoteEntity(
+        id: 'note-link-1',
+        title: 'Link Test',
+        content: 'Check site: ',
+        createdAt: DateTime.now(),
+        updatedAt: DateTime.now(),
+      );
+
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider<FoldersProvider>.value(value: foldersProvider),
+            ChangeNotifierProvider<NotesProvider>.value(value: notesProvider),
+          ],
+          child: MaterialApp(
+            home: NoteEditorScreen(initialNote: initialNote),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Focus editor body
+      await tester.tap(find.widgetWithText(TextField, 'Check site: '));
+      await tester.pumpAndSettle();
+
+      // Tap Link button in toolbar
+      final linkButton = find.byIcon(Icons.link_rounded);
+      expect(linkButton, findsOneWidget);
+      await tester.tap(linkButton);
+      await tester.pumpAndSettle();
+
+      // Dialog is displayed
+      expect(find.text('Insert Link'), findsOneWidget);
+      expect(find.text('Display Text'), findsOneWidget);
+      expect(find.text('URL'), findsOneWidget);
+
+      // Enter label and URL
+      await tester.enterText(find.widgetWithText(TextField, 'Display Text'), 'Google');
+      await tester.enterText(find.widgetWithText(TextField, 'URL'), 'https://google.com');
+      await tester.pumpAndSettle();
+
+      // Tap Insert
+      await tester.tap(find.text('Insert'));
+      await tester.pumpAndSettle();
+
+      // Verify link is inserted without crashes or disposal assertions
+      expect(find.textContaining('[Google](https://google.com)'), findsOneWidget);
+    });
   });
 
   group('Bouncing Scroll Physics Across Project Tests', () {
