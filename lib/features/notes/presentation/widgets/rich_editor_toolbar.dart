@@ -122,7 +122,7 @@ class RichEditorToolbar extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.space2),
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
-        physics: const BouncingScrollPhysics(),
+        physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
         child: Row(
           children: [
             // Headings

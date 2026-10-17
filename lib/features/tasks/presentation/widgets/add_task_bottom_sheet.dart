@@ -178,7 +178,7 @@ class _AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
       child: SafeArea(
         top: false,
         child: SingleChildScrollView(
-          physics: const BouncingScrollPhysics(),
+          physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -210,6 +210,7 @@ class _AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
                     child: TextField(
                       focusNode: _titleFocusNode,
                       controller: _titleController,
+                      scrollPhysics: const NeverScrollableScrollPhysics(),
                       autofocus: true,
                       textCapitalization: TextCapitalization.sentences,
                       textInputAction: TextInputAction.next,
@@ -317,6 +318,7 @@ class _AddTaskBottomSheetState extends State<AddTaskBottomSheet> {
                       child: TextField(
                         focusNode: _newSubtaskFocusNode,
                         controller: _newSubtaskController,
+                        scrollPhysics: const NeverScrollableScrollPhysics(),
                         textCapitalization: TextCapitalization.sentences,
                         textInputAction: TextInputAction.done,
                         style: theme.textTheme.bodyMedium?.copyWith(

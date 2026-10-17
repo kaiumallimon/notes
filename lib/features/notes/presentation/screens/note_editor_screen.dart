@@ -38,6 +38,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   late final RichContentController _contentController;
   late final FocusNode _titleFocusNode;
   late final FocusNode _contentFocusNode;
+  late final ScrollController _scrollController;
   TextAlign _contentAlignment = TextAlign.left;
 
   static TextAlign _parseTextAlign(String align) {
@@ -63,6 +64,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     _contentController = RichContentController(text: _editorProvider.content);
     _titleFocusNode = FocusNode();
     _contentFocusNode = FocusNode();
+    _scrollController = ScrollController();
 
     _titleController.addListener(() {
       _editorProvider.setTitle(_titleController.text);
@@ -86,6 +88,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
     _contentController.dispose();
     _titleFocusNode.dispose();
     _contentFocusNode.dispose();
+    _scrollController.dispose();
     _editorProvider.dispose();
     super.dispose();
   }
@@ -505,7 +508,8 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                       children: [
                         Expanded(
                           child: SingleChildScrollView(
-                            physics: const BouncingScrollPhysics(),
+                            controller: _scrollController,
+                            physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
                             padding: EdgeInsets.fromLTRB(
                               AppSpacing.space5,
                               colorPreset.isImageTheme ? kToolbarHeight + AppSpacing.space2 : AppSpacing.space4,
@@ -519,6 +523,7 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                                 TextField(
                                   controller: _titleController,
                                   focusNode: _titleFocusNode,
+                                  scrollPhysics: const NeverScrollableScrollPhysics(),
                                   style: theme.textTheme.headlineSmall?.copyWith(
                                     fontWeight: FontWeight.bold,
                                     color: textColor,
@@ -582,9 +587,10 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                                   controller: _contentController,
                                   focusNode: _contentFocusNode,
                                   textAlign: _contentAlignment,
-                                   inputFormatters: [
-                                     RichListTextInputFormatter(),
-                                   ],
+                                  scrollPhysics: const NeverScrollableScrollPhysics(),
+                                  inputFormatters: [
+                                    RichListTextInputFormatter(),
+                                  ],
                                   style: theme.textTheme.bodyLarge?.copyWith(
                                     color: textColor,
                                     height: 1.5,
@@ -604,7 +610,24 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
                                   maxLines: null,
                                   textCapitalization: TextCapitalization.sentences,
                                 ),
-                                AppSpacing.gapH48,
+                                AppSpacing.gapH16,
+
+                                // Tappable area below note content to focus and scroll freely
+                                GestureDetector(
+                                  behavior: HitTestBehavior.translucent,
+                                  onTap: () {
+                                    if (!_contentFocusNode.hasFocus) {
+                                      _contentFocusNode.requestFocus();
+                                      _contentController.selection = TextSelection.collapsed(
+                                        offset: _contentController.text.length,
+                                      );
+                                    }
+                                  },
+                                  child: const SizedBox(
+                                    height: 200,
+                                    width: double.infinity,
+                                  ),
+                                ),
                               ],
                             ),
                           ),

@@ -300,7 +300,7 @@ class _TaskEditorScreenState extends State<TaskEditorScreen> {
         ),
         body: SafeArea(
           child: SingleChildScrollView(
-            physics: const BouncingScrollPhysics(),
+            physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
             padding: AppSpacing.paddingEditor,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -334,6 +334,7 @@ class _TaskEditorScreenState extends State<TaskEditorScreen> {
                       child: TextField(
                         controller: _titleController,
                         focusNode: _titleFocusNode,
+                        scrollPhysics: const NeverScrollableScrollPhysics(),
                         autofocus: _isNew,
                         style: theme.textTheme.headlineSmall?.copyWith(
                           fontWeight: FontWeight.bold,
@@ -599,6 +600,7 @@ class _TaskEditorScreenState extends State<TaskEditorScreen> {
                 AppSpacing.gapH8,
                 TextField(
                   controller: _descriptionController,
+                  scrollPhysics: const NeverScrollableScrollPhysics(),
                   style: theme.textTheme.bodyLarge?.copyWith(
                     color: colorScheme.onSurface,
                     height: 1.5,
@@ -619,7 +621,7 @@ class _TaskEditorScreenState extends State<TaskEditorScreen> {
                   textCapitalization: TextCapitalization.sentences,
                 ),
 
-                AppSpacing.gapH48,
+                const SizedBox(height: 180),
               ],
             ),
           ),

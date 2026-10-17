@@ -213,7 +213,7 @@ class AppSegmentedButton<T> extends StatelessWidget {
           if (isScrollable && contentWidth > totalWidth) {
             return SingleChildScrollView(
               scrollDirection: Axis.horizontal,
-              physics: const BouncingScrollPhysics(),
+              physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
               child: content,
             );
           }

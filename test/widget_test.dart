@@ -1,3 +1,4 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -2364,6 +2365,62 @@ void main() {
 
       final notesScrollView = tester.widget<CustomScrollView>(find.byType(CustomScrollView));
       expect(notesScrollView.physics, isA<BouncingScrollPhysics>());
+    });
+
+    test('AppScrollBehavior includes mouse and trackpad in dragDevices', () {
+      const behavior = AppScrollBehavior();
+      expect(behavior.dragDevices.contains(PointerDeviceKind.mouse), isTrue);
+      expect(behavior.dragDevices.contains(PointerDeviceKind.trackpad), isTrue);
+      expect(behavior.dragDevices.contains(PointerDeviceKind.touch), isTrue);
+    });
+
+    testWidgets('NoteEditorScreen allows scrolling up and down with BouncingScrollPhysics and NeverScrollableScrollPhysics on textfields', (tester) async {
+      final initialNote = NoteEntity(
+        id: 'note-scroll-1',
+        title: 'Long Scrollable Note',
+        content: List.generate(50, (i) => 'Line $i: Content for testing vertical scrolling behavior in note editor').join('\n'),
+        createdAt: DateTime.now(),
+        updatedAt: DateTime.now(),
+      );
+
+      final foldersRepo = _FakeFolderRepository([]);
+      final foldersProvider = FoldersProvider(
+        GetFoldersUseCase(foldersRepo),
+        SaveFolderUseCase(foldersRepo),
+        DeleteFolderUseCase(foldersRepo),
+      );
+
+      await tester.pumpWidget(
+        ChangeNotifierProvider<FoldersProvider>.value(
+          value: foldersProvider,
+          child: MaterialApp(
+            home: NoteEditorScreen(initialNote: initialNote),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final scrollViewFinder = find.byType(SingleChildScrollView);
+      expect(scrollViewFinder, findsOneWidget);
+
+      final scrollView = tester.widget<SingleChildScrollView>(scrollViewFinder);
+      expect(scrollView.physics, isA<BouncingScrollPhysics>());
+      final bouncingPhysics = scrollView.physics as BouncingScrollPhysics;
+      expect(bouncingPhysics.parent, isA<AlwaysScrollableScrollPhysics>());
+
+      // TextFields have NeverScrollableScrollPhysics so they do not block parent scrolling
+      final textFields = tester.widgetList<TextField>(find.byType(TextField)).toList();
+      for (final tf in textFields) {
+        expect(tf.scrollPhysics, isA<NeverScrollableScrollPhysics>());
+      }
+
+      // Drag up to scroll down
+      await tester.drag(scrollViewFinder, const Offset(0, -300));
+      await tester.pumpAndSettle();
+
+      // Drag down to scroll back up
+      await tester.drag(scrollViewFinder, const Offset(0, 300));
+      await tester.pumpAndSettle();
     });
   });
 }
